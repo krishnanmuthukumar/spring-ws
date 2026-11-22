@@ -1,2 +1,4 @@
-target/
-phase-02-servlets/target/*
+**/target/
+.classpath
+.project
+.settings/
