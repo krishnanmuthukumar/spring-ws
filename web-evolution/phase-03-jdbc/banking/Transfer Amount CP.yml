@@ -1,0 +1,26 @@
+info:
+  name: Transfer Amount CP
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: http://localhost:8080/phase-03-jdbc/transfercp?fromId=2&toId=1&amount=100
+  params:
+    - name: fromId
+      value: "2"
+      type: query
+    - name: toId
+      value: "1"
+      type: query
+    - name: amount
+      value: "100"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

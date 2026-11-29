@@ -15,6 +15,10 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class AccountServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(AccountServlet.class.getName());
+    private static final String ACCOUNT_BALANCE_SQL =
+            "SELECT balance FROM accounts WHERE account_id = ?";
+    private static final String UPDATE_BALANCE_SQL =
+            "UPDATE accounts SET balance = ? WHERE account_id = ?";
 
     /**
      * 
@@ -35,9 +39,13 @@ public class AccountServlet extends HttpServlet {
                 return;
             }
             long accId = Long.parseLong(accountId);
-            String sql = "SELECT balance FROM accounts WHERE account_id = ?";
+            if (accId <= 0) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                response.getWriter().println("Account ID must be greater than zero.");
+                return;
+            }
             try (Connection connection = DatabaseConnection.getConnection();
-                    PreparedStatement statement = connection.prepareStatement(sql)) {
+                    PreparedStatement statement = connection.prepareStatement(ACCOUNT_BALANCE_SQL)) {
                 statement.setLong(1, accId);
                 try (ResultSet result = statement.executeQuery()) {
                     if (result.next()) {
@@ -92,67 +100,53 @@ public class AccountServlet extends HttpServlet {
         long toAccountId = Long.parseLong(toId);
         long transferAmount = Long.parseLong(amount);
 
+        if (fromAccountId <= 0 || toAccountId <= 0) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().println("Account IDs must be greater than zero.");
+            return;
+        }
+        if (fromAccountId == toAccountId) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().println("Source and destination accounts must be different.");
+            return;
+        }
         if (transferAmount <= 0) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             response.getWriter().println("Transfer amount must be greater than zero.");
             return;
         }
 
-        long fromAccountBalance = 0;
-        String fromAccBalanceSql = "SELECT balance FROM accounts WHERE account_id = ?";
-
-        long toAccountBalance = 0;
-        String toAccBalanceSql = "SELECT balance FROM accounts WHERE account_id = ?";
-        
         try (Connection connection = DatabaseConnection.getConnection()) {
             try {
                 connection.setAutoCommit(false);
-                try (PreparedStatement statement = connection.prepareStatement(fromAccBalanceSql)) {
-                    statement.setLong(1, fromAccountId);
-                    try (ResultSet result = statement.executeQuery()) {
-                        if (result.next()) {
-                            fromAccountBalance = result.getLong("balance");
-                        }
-                    }
-                }
-                try (PreparedStatement statement = connection.prepareStatement(toAccBalanceSql)) {
-                    statement.setLong(1, toAccountId);
-                    try (ResultSet result = statement.executeQuery()) {
-                        if (result.next()) {
-                            toAccountBalance = result.getLong("balance");
-                        }
-                    }
-                }
+                Long fromAccountBalance = findBalance(connection, fromAccountId);
+                Long toAccountBalance = findBalance(connection, toAccountId);
 
-                if (fromAccountBalance == 0 || fromAccountBalance < transferAmount) {
+                if (fromAccountBalance == null || toAccountBalance == null) {
                     connection.rollback();
                     response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                    response.getWriter().println("Source or destination account was not found.");
+                } else if (fromAccountBalance < transferAmount) {
+                    connection.rollback();
+                    response.setStatus(422);
                     response.getWriter().println("Account balance is not sufficient to initiate transfer.");
                 } else {
-                    long updatedToAccountBalance = toAccountBalance + transferAmount;
+                    long updatedToAccountBalance = Math.addExact(toAccountBalance, transferAmount);
                     long updatedFromAccountBalance = fromAccountBalance - transferAmount;
-                    String updatedBalanceSql = "UPDATE accounts SET balance = ? WHERE account_id = ?";
 
-                    try (PreparedStatement statement1 = connection.prepareStatement(updatedBalanceSql);
-                            PreparedStatement statement2 = connection.prepareStatement(updatedBalanceSql)) {
-                        statement1.setLong(1, updatedFromAccountBalance);
-                        statement1.setLong(2, fromAccountId);
-                        statement1.executeUpdate();
-                        statement2.setLong(1, updatedToAccountBalance);
-                        statement2.setLong(2, toAccountId);
-                        statement2.executeUpdate();
+                    try (PreparedStatement statement = connection.prepareStatement(UPDATE_BALANCE_SQL)) {
+                        updateBalance(statement, updatedFromAccountBalance, fromAccountId);
+                         if (Boolean.parseBoolean(request.getParameter("failAfterDebit"))) {
+                            throw new SQLException("Failure injection requested after debit.");
+                        }
+                        updateBalance(statement, updatedToAccountBalance, toAccountId);
                         connection.commit();
                         response.setStatus(HttpServletResponse.SC_OK);
                         response.getWriter().println("Transfer successful.");
                     }
                 }
             } catch (SQLException e) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackEx) {
-                    e.addSuppressed(rollbackEx);
-                    LOGGER.log(Level.SEVERE, "Failed to rollback transaction", rollbackEx);
-                }
+                rollback(connection, e);
                 throw e;
             }
         } catch (IllegalStateException e) {
@@ -164,6 +158,33 @@ public class AccountServlet extends HttpServlet {
             LOGGER.log(Level.SEVERE, "Unable to retrieve accounts", e);
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             response.getWriter().println("Unable to retrieve accounts");
+        }
+    }
+
+    private static Long findBalance(Connection connection, long accountId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(ACCOUNT_BALANCE_SQL)) {
+            statement.setLong(1, accountId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getLong("balance") : null;
+            }
+        }
+    }
+
+    private static void updateBalance(PreparedStatement statement, long balance, long accountId)
+            throws SQLException {
+        statement.setLong(1, balance);
+        statement.setLong(2, accountId);
+        if (statement.executeUpdate() != 1) {
+            throw new SQLException("Expected exactly one account balance to be updated.");
+        }
+    }
+
+    private static void rollback(Connection connection, SQLException cause) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackException) {
+            cause.addSuppressed(rollbackException);
+            LOGGER.log(Level.SEVERE, "Failed to rollback transaction", rollbackException);
         }
     }
 }

@@ -21,17 +21,11 @@ All database interactions use `PreparedStatement` to prevent SQL injection. Reso
 ## Exercise 3: Balance and Transfer
 
 Added AccountServlet to handle balance inquiries and fund transfers between accounts. The servlet provides the following endpoints:
+- `GET /account?accountId={id}`: Retrieves the balance for an account.
 - `POST /account/transfer`: Transfers funds from one account to another. 
 
-### Further Evaluation
+Overall, balance enquiry and transactional debit/credit are implemented, including commit and rollback handling. Transfer validation now rejects invalid account IDs, distinguishes missing accounts from insufficient funds, checks update counts, and supports failure injection between the debit and credit operations. `mvn test` completes successfully, but there are no automated tests validating these transaction requirements.
 
-| Requirement | Status | Evaluation |
-|---|---|---|
-| Balance enquiry | Missing | No dedicated balance-enquiry operation; balances are only queried internally during transfer processing. |
-| Debit and credit using one connection | Partial | Both updates use one connection, but transaction handling is absent. |
-| Force failure between operations | Missing | No failure-injection mechanism exists. |
-| Success commits | Not correctly implemented | `setAutoCommit(false)` and `commit()` are missing; JDBC autocommit means each update commits independently. |
-| Failure rolls back both changes | Fails | No `rollback()` exists, so a failure after the debit can leave only the debit committed. |
-| Insufficient funds rejected | Partial | A check exists, but a missing account is treated as insufficient funds and negative amounts are accepted. |
+## Exercise 4: Connection Management
 
-Overall, the basic transfer path exists, but the multi-row transaction and rollback demonstration remain incomplete. `mvn test` completes successfully, but there are no automated tests validating these transaction requirements.
+Created `AccountServletCP` as a pooled alternative to `AccountServlet`. `ConnectionPoolConfig` uses HikariCP with credentials supplied through `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`; the existing `AccountServlet` remains unchanged as the per-operation `DriverManager` comparison. Both servlet implementations use try-with-resources, and `ConnectionPoolContextListener` closes the shared pool when the application is undeployed. The pooled endpoint is available at `/transfercp`.
