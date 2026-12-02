@@ -105,6 +105,19 @@ public class AccountServlet extends HttpServlet {
 		String accountType = request.getParameter("account_type");
 		String balance = request.getParameter("balance");
 
+        if(customerId == null || customerId.isEmpty() || accountNumber == null || accountNumber.isEmpty() ||
+                accountType == null || accountType.isEmpty() || balance == null || balance.isEmpty()) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().println("All fields are required.");
+            return;
+        }
+
+        if(Long.parseLong(balance) <= 0) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().println("Balance cannot be zero or negative.");
+            return;
+        }
+
 		String sql = "INSERT INTO accounts (customer_id, account_number, account_type, balance) VALUES (?, ?, ?, ?)";
 
 		try (Connection connection = DatabaseConnection.getConnection()) {
@@ -121,10 +134,9 @@ public class AccountServlet extends HttpServlet {
 					request.setAttribute("accountNumber", accountNumber);
 					request.setAttribute("accountType", accountType);
 					request.setAttribute("balance", balance);
-					//Forward to JSP page
-					
 				} else {
 					response.getWriter().println("Failed to add account.");
+                    return;
 				}
 			}
 		} catch (IllegalStateException e) {
@@ -132,11 +144,14 @@ public class AccountServlet extends HttpServlet {
 			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 			response.getWriter()
 					.println("Database configuration is missing. Check the application server environment.");
+            return;
 		} catch (SQLException e) {
 			LOGGER.log(Level.SEVERE, "Unable to add account", e);
 			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 			response.getWriter().println("Unable to add account");
+            return;
 		}
+        //Forward to JSP page
         response.sendRedirect(request.getContextPath() + "/accounts");
 	}
 }

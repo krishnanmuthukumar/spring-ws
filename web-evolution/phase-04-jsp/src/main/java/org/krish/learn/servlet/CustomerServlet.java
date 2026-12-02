@@ -91,6 +91,8 @@ public class CustomerServlet extends HttpServlet {
 		}
 	}
 
+	
+
 	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
@@ -99,6 +101,19 @@ public class CustomerServlet extends HttpServlet {
 		String firstName = request.getParameter("first_name");
 		String lastName = request.getParameter("last_name");
 		String email = request.getParameter("email");
+
+		if (firstName == null || firstName.isEmpty() || lastName == null || lastName.isEmpty() || email == null
+				|| email.isEmpty()) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("All fields are required.");
+			return;
+		}
+
+		if(!isValidEmail(email.trim())) {
+			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			response.getWriter().println("Invalid email format.");
+			return;
+		}
 
 		String sql = "INSERT INTO customer (first_name, last_name, email) VALUES (?, ?, ?)";
 
@@ -220,5 +235,10 @@ public class CustomerServlet extends HttpServlet {
 			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 			response.getWriter().println("Unable to delete customer");
 		}
+	}
+
+	private boolean isValidEmail(String email) {
+		String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
+		return email.matches(emailRegex);
 	}
 }

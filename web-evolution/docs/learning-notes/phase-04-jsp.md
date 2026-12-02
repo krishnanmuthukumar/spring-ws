@@ -1,0 +1,3 @@
+Forward: Submiting the customer form forwards the same request to customer-result.jsp. The browser URL stays at /customers, and the JSP can read the request attributes. Refreshing may prompt the browser to resubmit the form. And It will result in duplicate customer creation.
+
+Redirect: Submitting the account redirects the browser to /accounts. The browser then makes a new GET request, which loads the account list. Refreshing repeats that GET request rather than resubmitting the POST request. Request attributes from the POST are not available in the GET request, so the JSP cannot read them. The browser URL changes to /accounts.
