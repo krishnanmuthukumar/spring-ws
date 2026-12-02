@@ -1,19 +1,20 @@
 info:
   name: Create Customer
   type: http
+  seq: 1
 
 http:
   method: POST
-  url: http://localhost:8080/phase-03-jdbc/customers?first_name=Aaradhana&last_name=Krishnan&email=aaradhana@abc.com
+  url: http://localhost:8080/phase-05-layered-architecture/customers?first_name=Aara&last_name=Krishnan&email=aara@abc.com
   params:
     - name: first_name
-      value: Aaradhana
+      value: Aara
       type: query
     - name: last_name
       value: Krishnan
       type: query
     - name: email
-      value: aaradhana@abc.com
+      value: aara@abc.com
       type: query
   auth: inherit
 
@@ -22,3 +23,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
