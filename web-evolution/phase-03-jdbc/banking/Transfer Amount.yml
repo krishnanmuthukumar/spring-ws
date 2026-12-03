@@ -5,16 +5,19 @@ info:
 
 http:
   method: POST
-  url: http://localhost:8080/phase-05-layered-architecture/transfer?fromId=5&toId=6&amount=100
+  url: http://localhost:8080/phase-05-layered-architecture/transfer?fromId=2&toId=1&amount=100&failAfterDebit=true
   params:
     - name: fromId
-      value: "5"
+      value: "2"
       type: query
     - name: toId
-      value: "6"
+      value: "1"
       type: query
     - name: amount
       value: "100"
+      type: query
+    - name: failAfterDebit
+      value: "true"
       type: query
   auth: inherit
 

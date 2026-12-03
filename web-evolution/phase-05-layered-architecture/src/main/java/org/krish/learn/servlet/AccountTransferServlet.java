@@ -13,14 +13,14 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+
 public class AccountTransferServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(AccountTransferServlet.class.getName());
 
-   AccountTransferService accountTransferService;
+    AccountTransferService accountTransferService;
 
-
-   public AccountTransferServlet(AccountTransferService accountTransferService) {
-        this.accountTransferService = accountTransferService;
+    public AccountTransferServlet() {
+        this.accountTransferService = new AccountTransferService(new AccountTransferRepository());
     }
 
     /**
@@ -82,12 +82,17 @@ public class AccountTransferServlet extends HttpServlet {
         String fromId = request.getParameter("fromId");
         String toId = request.getParameter("toId");
         String amount = request.getParameter("amount");
+        String failAfterDebit = request.getParameter("failAfterDebit");
 
         if (fromId == null || fromId.isBlank() || toId == null || toId.isBlank()
                 || amount == null || amount.isBlank()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             response.getWriter().println("fromId, toId, and amount are required.");
             return;
+        }
+
+        if(failAfterDebit == null || failAfterDebit.isBlank()) {
+            failAfterDebit = "false"; // Default to false if not provided
         }
 
         long fromAccountId;
@@ -104,7 +109,7 @@ public class AccountTransferServlet extends HttpServlet {
         }
 
         try {
-            boolean success = accountTransferService.transferFunds(fromAccountId, toAccountId, transferAmount);
+            boolean success = accountTransferService.transferFunds(fromAccountId, toAccountId, transferAmount, failAfterDebit);
             if (success) {
                 response.setStatus(HttpServletResponse.SC_OK);
                 response.getWriter().println("Transfer successful.");

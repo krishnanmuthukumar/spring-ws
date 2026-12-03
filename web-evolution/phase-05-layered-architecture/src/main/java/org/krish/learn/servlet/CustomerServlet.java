@@ -22,8 +22,8 @@ public class CustomerServlet extends HttpServlet {
 
 	CustomerService customerService;
 
-	public CustomerServlet(CustomerService customerService) {
-		this.customerService = customerService;
+	public CustomerServlet() {
+		this.customerService = new CustomerService(new CustomerRepository());
 	}
 
 	@Override

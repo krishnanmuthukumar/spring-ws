@@ -19,8 +19,8 @@ public class AccountServlet extends HttpServlet {
 
     AccountService accountService;
 
-    public AccountServlet(AccountService accountService) {
-        this.accountService = accountService;
+    public AccountServlet() {
+        this.accountService = new AccountService(new AccountRepository());
     }
 
     @Override
