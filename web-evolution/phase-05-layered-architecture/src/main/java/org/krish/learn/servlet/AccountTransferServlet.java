@@ -78,16 +78,16 @@ public class AccountTransferServlet extends HttpServlet {
             throws ServletException, IOException {
 
         response.setContentType("text/plain");
-
+        String customerId = request.getParameter("customerId");
         String fromId = request.getParameter("fromId");
         String toId = request.getParameter("toId");
         String amount = request.getParameter("amount");
         String failAfterDebit = request.getParameter("failAfterDebit");
 
-        if (fromId == null || fromId.isBlank() || toId == null || toId.isBlank()
+        if (customerId == null || customerId.isBlank() || fromId == null || fromId.isBlank() || toId == null || toId.isBlank()
                 || amount == null || amount.isBlank()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            response.getWriter().println("fromId, toId, and amount are required.");
+            response.getWriter().println("customer Id, fromId, toId, and amount are required.");
             return;
         }
 
@@ -95,10 +95,12 @@ public class AccountTransferServlet extends HttpServlet {
             failAfterDebit = "false"; // Default to false if not provided
         }
 
+        long fromCustomerId;
         long fromAccountId;
         long toAccountId;
         long transferAmount;
         try {
+            fromCustomerId = Long.parseLong(customerId.trim());
             fromAccountId = Long.parseLong(fromId.trim());
             toAccountId = Long.parseLong(toId.trim());
             transferAmount = Long.parseLong(amount.trim());
@@ -109,7 +111,7 @@ public class AccountTransferServlet extends HttpServlet {
         }
 
         try {
-            boolean success = accountTransferService.transferFunds(fromAccountId, toAccountId, transferAmount, failAfterDebit);
+            boolean success = accountTransferService.transferFunds(fromCustomerId, fromAccountId, toAccountId, transferAmount, failAfterDebit);
             if (success) {
                 response.setStatus(HttpServletResponse.SC_OK);
                 response.getWriter().println("Transfer successful.");
