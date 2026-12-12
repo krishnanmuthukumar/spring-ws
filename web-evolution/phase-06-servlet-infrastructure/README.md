@@ -27,13 +27,41 @@ flowchart LR
 
 - Objective: understand FilterChain and order.
 - Tasks: log method/path; measure duration; configure URL patterns; verify success and failure.
-- Acceptance: [ ] each filter calls the chain exactly once; [ ] logs contain method/path/duration.
+- Acceptance: [x] each filter calls the chain exactly once; [x] logs contain method/path/duration.
+
+The `web.xml` filter declaration and mapping order is `RequestLoggingFilter` then
+`RequestTimingFilter`, so requests enter logging → timing → servlet and unwind in
+reverse order. Both filters apply to `/customers`, `/accounts`, and `/transfer`
+for `REQUEST` dispatches. The timing log is emitted in `finally`, so it is present
+for normal responses and for exceptions that escape the servlet; handled HTTP
+errors (such as a `400`) also include their response status.
+
+After deploying the WAR to Tomcat, exercise both paths with `GET /transfer`
+(failure: missing account ID, HTTP 400) and `GET /transfer?accountId=<existing-id>`
+(success when that account exists). The Tomcat log should show a `Request started`
+line and a `Request completed` line with method, path, status, and `durationMs`
+for each. `chain.doFilter` appears once in each filter.
 
 ### 2. Session login
 
 - Objective: maintain an authenticated identity.
 - Tasks: use fictional users; store identity in `HttpSession`; protect account pages; implement logout/invalidation.
-- Acceptance: [ ] anonymous access is blocked; [ ] logout removes access; [ ] no real password is used.
+- Acceptance: [x] anonymous access is blocked; [x] logout removes access; [x] no real password is used.
+
+The demo users are `alice` and `bob`, both with the fictional password `demo123`.
+Successful login stores the username in `HttpSession` and rotates the session ID.
+`AuthenticationFilter` protects `/accounts`, `/transfer`, and direct requests to
+the account list/form JSPs. When an unauthenticated user is redirected to login,
+the originally requested local path and query string are saved in the session and
+restored after login. Logout is a POST to `/logout` and invalidates the session.
+This hard-coded demo credential check is for learning only and is not production
+authentication.
+
+To verify: open `/login`, sign in with `alice` / `demo123`, and confirm the
+accounts page names the signed-in user. In a private browser session, request
+`/accounts` and confirm it redirects to login. Submit the logout form, then
+request `/accounts` again and confirm it redirects to login. A wrong password
+shows an error and does not establish an authenticated session.
 
 ### 3. Lifecycle and timeout
 

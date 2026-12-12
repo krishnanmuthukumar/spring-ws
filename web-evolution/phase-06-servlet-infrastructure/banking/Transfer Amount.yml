@@ -1,0 +1,33 @@
+info:
+  name: Transfer Amount
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:8080/phase-06-servlet-infrastructure/transfer?customerId=1&fromId=1&toId=2&amount=100
+  params:
+    - name: customerId
+      value: "1"
+      type: query
+    - name: fromId
+      value: "1"
+      type: query
+    - name: toId
+      value: "2"
+      type: query
+    - name: amount
+      value: "100"
+      type: query
+    - name: failAfterDebit
+      value: "true"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
