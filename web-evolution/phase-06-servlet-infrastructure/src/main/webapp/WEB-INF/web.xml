@@ -4,6 +4,9 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
     <display-name>Phase 6 Servlet Infrastructure</display-name>
+    <session-config>
+        <session-timeout>1</session-timeout>
+    </session-config>
     <filter>
         <filter-name>RequestLoggingFilter</filter-name>
         <filter-class>org.krish.learn.servlet.RequestLoggingFilter</filter-class>
@@ -38,6 +41,14 @@
         <url-pattern>/account-form.jsp</url-pattern>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
+    <servlet>
+        <servlet-name>LifecycleServlet</servlet-name>
+        <servlet-class>org.krish.learn.servlet.LifecycleServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LifecycleServlet</servlet-name>
+        <url-pattern>/lifecycle</url-pattern>
+    </servlet-mapping>
     <servlet>
         <servlet-name>LoginServlet</servlet-name>
         <servlet-class>org.krish.learn.servlet.LoginServlet</servlet-class>

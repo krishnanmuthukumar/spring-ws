@@ -69,11 +69,78 @@ shows an error and does not establish an authenticated session.
 - Tasks: implement `ServletContextListener`; configure timeout; inspect cookies and session IDs.
 - Acceptance: [ ] startup/shutdown and timeout are demonstrated.
 
+`ApplicationLifecycleListener` logs context startup and shutdown; `SessionLifecycleListener`
+logs session creation and destruction (both explicit logout and container expiration).
+The deployment descriptor sets the inactive session timeout to one minute. Visit
+`/lifecycle` to create a session and inspect its ID, the incoming `JSESSIONID` cookie,
+creation/access timestamps, and timeout. Refresh to reuse it; leave the browser idle
+for more than one minute and refresh to see a new ID and a session-destroyed event in
+the container log. Redeploy or stop the container to see context lifecycle messages.
+The timestamps are epoch milliseconds to make the servlet API values directly visible.
+
 ### 4. Concurrency and limitations
 
 - Objective: identify shared state and security gaps.
 - Tasks: issue simultaneous requests; document races; explain production protections for hashing, CSRF, cookies, and fixation.
 - Acceptance: [ ] limitations are explicit.
+
+#### Concurrency experiment
+
+Servlet containers can call the same servlet instance from multiple request threads.
+Do not store request-specific values (IDs, amounts, request/response objects, or
+session-specific mutable data) in servlet instance fields. In this app the transfer
+servlet shares its service/repository objects, which hold no per-request state; each
+transfer uses its own JDBC connection and transaction. The transfer repository locks
+the two account rows in ascending ID order with `SELECT ... FOR UPDATE`, then updates
+and commits both balances together. This is intended to prevent lost updates for
+simultaneous transfers involving the same accounts and reduce deadlocks for opposite
+direction transfers. The database remains responsible for coordinating separate
+requests; a Java `synchronized` block in one servlet instance would not protect against
+other application instances.
+
+Try it against a disposable database with known balances: sign in in two browser tabs
+(or send two requests concurrently with the same session cookie), then submit two
+transfers from the same source account at nearly the same time. Check both HTTP
+responses and the final balances in the database. The final total should be conserved;
+requests that together exceed the source balance should not both succeed. Repeat one
+request with `failAfterDebit=true`: it should fail and its debit should roll back.
+Do not use valuable or production data for this experiment.
+
+There are also application-level compound-operation races to think about. The
+authentication filter stores one `savedRequestUri` session attribute: two anonymous
+requests for different protected URLs can overwrite that value, so after login the
+last stored URL may win. Session attribute access does not make a multi-step workflow
+atomic. Keep per-request state in local variables, and use explicit synchronization
+or a different storage design only when shared mutable application state truly needs
+coordination.
+
+#### Security limitations and production protections
+
+- **Passwords:** `LoginServlet` compares fictional hard-coded plaintext demo values.
+  A real system stores salted password hashes made with a password hashing function
+  designed to be slow (such as Argon2id, scrypt, or bcrypt), never reversible/plain
+  passwords. Use a vetted identity provider or authentication framework where possible.
+- **CSRF:** the login and transfer forms have no CSRF token. A browser can attach its
+  session cookie to a forged cross-site request. Production state-changing forms need
+  validated CSRF tokens (or a framework's equivalent); `SameSite` cookies are useful
+  defense in depth, not a substitute in every flow.
+- **Cookies and transport:** inspect `JSESSIONID` in `/lifecycle`; this app does not
+  explicitly configure `Secure`, `HttpOnly`, or `SameSite` attributes. Production
+  deployments should use HTTPS everywhere and configure session cookies with
+  `Secure`, `HttpOnly`, and an appropriate `SameSite` policy, plus narrow path/domain
+  scope. Do not expose session IDs in logs or user-facing pages.
+- **Session fixation:** the login handler calls `request.changeSessionId()` after
+  authentication, which rotates the ID while retaining the session and its saved
+  request. This is the intended defense in this demo; production authentication
+  frameworks should handle rotation and also invalidate sessions when appropriate.
+- **Authorization and transfer inputs:** the form accepts a customer ID from the
+  browser. The demo checks that the source account belongs to that customer, but
+  production code must derive the acting identity from the authenticated principal
+  and enforce authorization for every operation server-side.
+
+After trying the simultaneous transfer and reviewing the listed risks, mark the
+acceptance item complete. The code and credentials are educational and are not
+production-ready.
 
 ## Debugging, questions, and checklist
 
