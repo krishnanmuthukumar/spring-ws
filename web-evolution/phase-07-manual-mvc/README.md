@@ -31,7 +31,8 @@ sequenceDiagram
 to the customer or account handler. Those handlers dispatch supported HTTP methods
 to the existing feature logic; unsupported methods return HTTP 405 with an `Allow`
 header. Login, logout, lifecycle, and transfer retain their Phase 6 servlet mappings
-while this exercise centralizes the Customer and Account feature routes.
+while this exercise centralizes only the Customer and Account feature routes. Other
+unmapped paths receive the servlet container's HTTP 404 response.
 
 ### 2. Mapping and invocation
 
@@ -48,11 +49,22 @@ dispatcher owns method mismatch handling, including the `Allow` header.
 
 - Objective: centralize presentation and failures.
 - Tasks: forward logical views to JSP; add exception handling; compare the flow with Spring MVC.
-- Acceptance: [x] Customer and Account GET handlers select logical view names; the dispatcher resolves them to JSP paths. [ ] application exceptions and feature errors use a consistent centralized response.
+- Acceptance: [x] Customer and Account handlers return logical view results; the dispatcher resolves them to JSP paths. [x] Customer and Account failures use a consistent centralized response.
+
+Handlers return a `HandlerResult`: a logical view plus model data, a redirect, or a
+plain-text response. They report expected validation and not-found failures with
+`RequestFailure`. `ManualDispatcherServlet` maps those to HTTP 4xx responses; it logs
+storage and unexpected failures and returns a generic HTTP 500 message. The response
+does not expose database configuration or exception details.
+
+Spring MVC follows the same broad flow: `DispatcherServlet` finds a mapped handler,
+invokes it, resolves its view, and delegates failures to exception resolvers. This
+exercise implements those jobs directly with a route map, `HandlerResult`, a view map,
+and `try`/`catch` blocks in the dispatcher.
 
 ### 4. Banking mini-project
 
-- Acceptance: [ ] Customer and Account flows use the manual dispatcher without one Servlet per feature.
+- Acceptance: [x] Customer and Account flows use the manual dispatcher without one Servlet per feature.
 
 ## Build, debug, and mistakes
 
@@ -63,9 +75,9 @@ Deploy the WAR and trace mapping, handler selection, invocation, and forwarding.
 1. Which responsibilities belong to infrastructure?
 2. What could later become configuration or annotation metadata?
 
-- [ ] Dispatcher, router, handlers, and view resolver.
-- [ ] Centralized errors.
-- [ ] Spring MVC comparison note and lifecycle diagram.
+- [x] Dispatcher, router, handlers, and view resolver.
+- [x] Centralized Customer and Account errors.
+- [x] Spring MVC comparison note and lifecycle diagram.
 
 ## Transition
 

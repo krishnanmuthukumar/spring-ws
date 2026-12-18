@@ -1,11 +1,8 @@
 package org.krish.learn.servlet;
 
-import java.io.IOException;
-
-import jakarta.servlet.ServletException;
-
-/** Runs one mapped route; return a view name to render a JSP, or null if already handled. */
+/** Executes one mapped route and returns the result for the dispatcher to render. */
 @FunctionalInterface
 public interface RequestHandler {
-    String handle(HandlerContext context) throws ServletException, IOException;
+    /** Handles one request; checked repository failures are passed to the dispatcher. */
+    HandlerResult handle(HandlerContext context) throws Exception;
 }

@@ -1,277 +1,82 @@
 package org.krish.learn.servlet;
 
-import java.io.IOException;
-import java.sql.SQLException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.List;
+import java.util.Map;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.ArrayList;
-import java.util.List;
 
-public class CustomerServlet extends HttpServlet {
-	private static final Logger LOGGER = Logger.getLogger(CustomerServlet.class.getName());
+/** Customer request handlers; the dispatcher is responsible for sending their results. */
+public class CustomerServlet {
+    private final CustomerService customerService = new CustomerService(new CustomerRepository());
 
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 1L;
+    /** Lists all customers or returns one matching the optional id query parameter. */
+    public HandlerResult handleGet(HandlerContext context) throws Exception {
+        String id = context.request().getParameter("id");
+        List<Customer> customers;
+        if (id == null || id.isBlank()) {
+            customers = customerService.getAllCustomers();
+        } else {
+            Customer customer = customerService.getCustomerById(parseId(id, "Customer"));
+            if (customer == null) {
+                throw new RequestFailure(HttpServletResponse.SC_NOT_FOUND, "Customer not found.");
+            }
+            customers = List.of(customer);
+        }
+        return HandlerResult.view("customer-list", Map.of("customers", customers));
+    }
 
-	CustomerService customerService;
+    /** Validates the form and creates a customer. */
+    public HandlerResult handlePost(HandlerContext context) throws Exception {
+        HttpServletRequest request = context.request();
+        String firstName = required(request, "first_name");
+        String lastName = required(request, "last_name");
+        String email = required(request, "email");
+        customerService.insertCustomer(new Customer(firstName, lastName, email));
+        return HandlerResult.text(HttpServletResponse.SC_OK, "Customer added successfully.");
+    }
 
-	/** Builds the customer business service used by all customer routes. */
-	public CustomerServlet() {
-		this.customerService = new CustomerService(new CustomerRepository());
-	}
+    /** Validates the form and updates the selected customer. */
+    public HandlerResult handlePut(HandlerContext context) throws Exception {
+        HttpServletRequest request = context.request();
+        long id = parseId(required(request, "id"), "Customer");
+        Customer customer = new Customer(required(request, "first_name"),
+                required(request, "last_name"), required(request, "email"));
+        customer.setCustomerId(id);
+        if (!customerService.updateCustomer(customer)) {
+            throw new RequestFailure(HttpServletResponse.SC_NOT_FOUND, "Customer not found.");
+        }
+        return HandlerResult.text(HttpServletResponse.SC_OK, "Customer updated successfully.");
+    }
 
-	/** Runs customer listing and returns the logical name of its view, if successful. */
-	public String handleGet(HandlerContext context) throws ServletException, IOException {
-		doGet(context.request(), context.response());
-		return (String) context.request().getAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE);
-	}
+    /** Validates the identifier and deletes the selected customer. */
+    public HandlerResult handleDelete(HandlerContext context) throws Exception {
+        long id = parseId(required(context.request(), "id"), "Customer");
+        if (!customerService.deleteCustomer(id)) {
+            throw new RequestFailure(HttpServletResponse.SC_NOT_FOUND, "Customer not found.");
+        }
+        return HandlerResult.text(HttpServletResponse.SC_OK, "Customer deleted successfully.");
+    }
 
-	/** Runs customer creation; the method writes its own success or error response. */
-	public String handlePost(HandlerContext context) throws ServletException, IOException {
-		doPost(context.request(), context.response());
-		return null;
-	}
+    /** Reads a nonblank form value or throws a client-safe HTTP 400 failure. */
+    private static String required(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        if (value == null || value.isBlank()) {
+            throw new RequestFailure(HttpServletResponse.SC_BAD_REQUEST, name + " is required.");
+        }
+        return value.trim();
+    }
 
-	/** Runs customer update; the method writes its own success or error response. */
-	public String handlePut(HandlerContext context) throws ServletException, IOException {
-		doPut(context.request(), context.response());
-		return null;
-	}
-
-	/** Runs customer deletion; the method writes its own success or error response. */
-	public String handleDelete(HandlerContext context) throws ServletException, IOException {
-		doDelete(context.request(), context.response());
-		return null;
-	}
-
-	/** Loads customers and places them on the request for the dispatcher-resolved JSP. */
-	@Override
-	protected void doGet(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
-		String id = request.getParameter("id");
-		List<Customer> customers = new ArrayList<>();
-		if (id != null && !id.isBlank()) {
-
-			long customerId;
-			try {
-				customerId = Long.parseLong(id.trim());
-			} catch (NumberFormatException e) {
-				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-				response.getWriter().println("Invalid customer ID format.");
-				return;
-			}
-
-			if (customerId <= 0) {
-				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-				response.getWriter().println("Customer ID must be a positive integer.");
-				return;
-			}
-
-			try {
-				Customer customer = customerService.getCustomerById(customerId);
-				if (customer != null) {
-					customers.add(customer);
-				} else {
-					response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-					response.getWriter().println("Customer not found.");
-					return;
-				}
-			} catch (IllegalStateException e) {
-				LOGGER.log(Level.SEVERE, "Database configuration is missing while retrieving customers", e);
-				response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-				response.getWriter()
-						.println("Database configuration is missing. Check the application server environment.");
-				return;
-			} catch (SQLException e) {
-				LOGGER.log(Level.SEVERE, "Unable to retrieve customers", e);
-				response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-				response.getWriter().println("Unable to retrieve customers");
-				return;
-			}
-			request.setAttribute("customers", customers);
-			request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "customer-list");
-		} else {
-			try {
-				customers = customerService.getAllCustomers();
-			} catch (IllegalStateException e) {
-				LOGGER.log(Level.SEVERE, "Database configuration is missing while retrieving customers", e);
-				response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-				response.getWriter()
-						.println("Database configuration is missing. Check the application server environment.");
-				return;
-			} catch (SQLException e) {
-				LOGGER.log(Level.SEVERE, "Unable to retrieve customers", e);
-				response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-				response.getWriter().println("Unable to retrieve customers");
-				return;
-			}
-			request.setAttribute("customers", customers);
-			request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "customer-list");
-		}
-	}
-
-	/** Validates form fields and creates one customer. */
-	@Override
-	protected void doPost(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
-
-		// Read form parameters
-		String firstName = request.getParameter("first_name");
-		String lastName = request.getParameter("last_name");
-		String email = request.getParameter("email");
-
-		if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank() || email == null
-				|| email.isBlank()) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("All fields are required.");
-			return;
-		}
-
-		try {
-			Customer customer = new Customer(firstName, lastName, email);
-			customerService.insertCustomer(customer);
-		} catch (IllegalArgumentException e) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println(e.getMessage());
-			return;
-		} catch (IllegalStateException e) {
-			LOGGER.log(Level.SEVERE, "Database configuration is missing while adding a customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter()
-					.println("Database configuration is missing. Check the application server environment.");
-			return;
-		} catch (SQLException e) {
-			LOGGER.log(Level.SEVERE, "Unable to add customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter().println("Unable to add customer");
-			return;
-		}
-		response.getWriter().println("Customer added successfully.");
-	}
-
-	/** Validates the identifier and fields, then updates the requested customer. */
-	@Override
-	protected void doPut(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
-		String id = request.getParameter("id");
-		String firstName = request.getParameter("first_name");
-		String lastName = request.getParameter("last_name");
-		String email = request.getParameter("email");
-
-		if (id == null || id.isBlank()) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Customer ID is required for update.");
-			return;
-		}
-
-		if (firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank() || email == null
-				|| email.isBlank()) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("All fields are required.");
-			return;
-		}
-
-		
-
-		long customerId;
-		try {
-			customerId = Long.parseLong(id.trim());
-		} catch (NumberFormatException e) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Invalid customer ID format.");
-			return;
-		}
-
-		if (customerId <= 0) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Customer ID must be a positive integer.");
-			return;
-		}
-
-		try {
-			Customer customer = new Customer(firstName, lastName, email);
-			customer.setCustomerId(customerId);
-			boolean updated = customerService.updateCustomer(customer);
-			if (!updated) {
-				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-				response.getWriter().println("Customer not found.");
-				return;
-			}
-		} catch (IllegalArgumentException e) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println(e.getMessage());
-			return;
-		} catch (IllegalStateException e) {
-			LOGGER.log(Level.SEVERE, "Database configuration is missing while updating a customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter()
-					.println("Database configuration is missing. Check the application server environment.");
-			return;
-		} catch (SQLException e) {
-			LOGGER.log(Level.SEVERE, "Unable to update customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter().println("Unable to update customer");
-			return;
-		}
-		response.getWriter().println("Customer updated successfully.");
-	}
-
-	/** Validates the identifier, then deletes the requested customer. */
-	@Override
-	protected void doDelete(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
-
-		String id = request.getParameter("id");
-
-		if (id == null || id.isBlank()) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Customer ID is required for deletion.");
-			return;
-		}
-
-		long customerId;
-		try {
-			customerId = Long.parseLong(id.trim());
-		} catch (NumberFormatException e) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Invalid customer ID format.");
-			return;
-		}
-
-		if (customerId <= 0) {
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.getWriter().println("Customer ID must be a positive integer.");
-			return;
-		}
-
-		try {
-			boolean deleted = customerService.deleteCustomer(customerId);
-			if (!deleted) {
-				response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-				response.getWriter().println("Customer not found.");
-				return;
-			}
-		} catch (IllegalStateException e) {
-			LOGGER.log(Level.SEVERE, "Database configuration is missing while deleting a customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter()
-					.println("Database configuration is missing. Check the application server environment.");
-			return;
-		} catch (SQLException e) {
-			LOGGER.log(Level.SEVERE, "Unable to delete customer", e);
-			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-			response.getWriter().println("Unable to delete customer");
-			return;
-		}
-		response.getWriter().println("Customer deleted successfully.");
-	}
-
-	
+    /** Parses a positive identifier or throws a client-safe HTTP 400 failure. */
+    private static long parseId(String value, String entity) {
+        try {
+            long id = Long.parseLong(value.trim());
+            if (id > 0) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {
+            // The dispatcher will send the validation message below as HTTP 400.
+        }
+        throw new RequestFailure(HttpServletResponse.SC_BAD_REQUEST, "Invalid " + entity + " ID.");
+    }
 }
