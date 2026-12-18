@@ -3,11 +3,9 @@ package org.krish.learn.servlet;
 import java.io.IOException;
 
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
-/** Handles a request selected by the manual front controller. */
+/** Runs one mapped route; return a view name to render a JSP, or null if already handled. */
+@FunctionalInterface
 public interface RequestHandler {
-    void handle(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException;
+    String handle(HandlerContext context) throws ServletException, IOException;
 }

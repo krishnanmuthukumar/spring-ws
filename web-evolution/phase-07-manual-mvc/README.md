@@ -37,13 +37,18 @@ while this exercise centralizes the Customer and Account feature routes.
 
 - Objective: separate mapping from invocation.
 - Tasks: map URL + method; pass request/response context; return logical view names; handle unsupported methods.
-- Acceptance: [ ] correct handler is called; [ ] mismatches are centralized.
+- Acceptance: [x] route table selects a handler by URL and method; [x] unknown paths return 404 and unsupported methods return 405 with `Allow`.
+
+`ManualDispatcherServlet` maps each `(path, method)` pair to a `RequestHandler`.
+The handler receives a per-request `HandlerContext` containing the servlet request
+and response, then returns a logical view name when rendering is needed. The
+dispatcher owns method mismatch handling, including the `Allow` header.
 
 ### 3. View resolution and errors
 
 - Objective: centralize presentation and failures.
 - Tasks: forward logical views to JSP; add exception handling; compare the flow with Spring MVC.
-- Acceptance: [ ] controllers do not know JSP paths; [ ] errors are consistent.
+- Acceptance: [x] Customer and Account GET handlers select logical view names; the dispatcher resolves them to JSP paths. [ ] application exceptions and feature errors use a consistent centralized response.
 
 ### 4. Banking mini-project
 

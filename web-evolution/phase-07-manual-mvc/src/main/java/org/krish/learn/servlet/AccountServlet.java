@@ -13,29 +13,30 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AccountServlet extends HttpServlet implements RequestHandler {
+public class AccountServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(AccountServlet.class.getName());
     private static final long serialVersionUID = 1L;
 
     AccountService accountService;
 
+    /** Builds the account business service used by account routes. */
     public AccountServlet() {
         this.accountService = new AccountService(new AccountRepository());
     }
 
-    @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        switch (request.getMethod()) {
-        case "GET" -> doGet(request, response);
-        case "POST" -> doPost(request, response);
-        default -> {
-            response.setHeader("Allow", "GET, POST");
-            response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Method not supported for accounts.");
-        }
-        }
+    /** Runs account listing and returns the logical view name when successful. */
+    public String handleGet(HandlerContext context) throws ServletException, IOException {
+        doGet(context.request(), context.response());
+        return (String) context.request().getAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE);
     }
 
+    /** Runs account creation; the method writes its own response or redirect. */
+    public String handlePost(HandlerContext context) throws ServletException, IOException {
+        doPost(context.request(), context.response());
+        return null;
+    }
+
+    /** Loads accounts and places them on the request for the dispatcher-resolved JSP. */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -80,7 +81,7 @@ public class AccountServlet extends HttpServlet implements RequestHandler {
                 return;
             }
             request.setAttribute("accounts", accounts);
-            request.getRequestDispatcher("/account-list.jsp").forward(request, response);
+            request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "account-list");
         } else {
             try {
                 accounts = accountService.getAccounts();
@@ -97,10 +98,11 @@ public class AccountServlet extends HttpServlet implements RequestHandler {
                 return;
             }
             request.setAttribute("accounts", accounts);
-            request.getRequestDispatcher("/account-list.jsp").forward(request, response);
+            request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "account-list");
         }
     }
 
+    /** Validates form fields and creates an account for the selected customer. */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

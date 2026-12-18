@@ -12,7 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CustomerServlet extends HttpServlet implements RequestHandler {
+public class CustomerServlet extends HttpServlet {
 	private static final Logger LOGGER = Logger.getLogger(CustomerServlet.class.getName());
 
 	/**
@@ -22,25 +22,36 @@ public class CustomerServlet extends HttpServlet implements RequestHandler {
 
 	CustomerService customerService;
 
-	@Override
-	public void handle(HttpServletRequest request, HttpServletResponse response)
-			throws ServletException, IOException {
-		switch (request.getMethod()) {
-		case "GET" -> doGet(request, response);
-		case "POST" -> doPost(request, response);
-		case "PUT" -> doPut(request, response);
-		case "DELETE" -> doDelete(request, response);
-		default -> {
-			response.setHeader("Allow", "GET, POST, PUT, DELETE");
-			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Method not supported for customers.");
-		}
-		}
-	}
-
+	/** Builds the customer business service used by all customer routes. */
 	public CustomerServlet() {
 		this.customerService = new CustomerService(new CustomerRepository());
 	}
 
+	/** Runs customer listing and returns the logical name of its view, if successful. */
+	public String handleGet(HandlerContext context) throws ServletException, IOException {
+		doGet(context.request(), context.response());
+		return (String) context.request().getAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE);
+	}
+
+	/** Runs customer creation; the method writes its own success or error response. */
+	public String handlePost(HandlerContext context) throws ServletException, IOException {
+		doPost(context.request(), context.response());
+		return null;
+	}
+
+	/** Runs customer update; the method writes its own success or error response. */
+	public String handlePut(HandlerContext context) throws ServletException, IOException {
+		doPut(context.request(), context.response());
+		return null;
+	}
+
+	/** Runs customer deletion; the method writes its own success or error response. */
+	public String handleDelete(HandlerContext context) throws ServletException, IOException {
+		doDelete(context.request(), context.response());
+		return null;
+	}
+
+	/** Loads customers and places them on the request for the dispatcher-resolved JSP. */
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
@@ -85,7 +96,7 @@ public class CustomerServlet extends HttpServlet implements RequestHandler {
 				return;
 			}
 			request.setAttribute("customers", customers);
-			request.getRequestDispatcher("/customer-list.jsp").forward(request, response);
+			request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "customer-list");
 		} else {
 			try {
 				customers = customerService.getAllCustomers();
@@ -102,10 +113,11 @@ public class CustomerServlet extends HttpServlet implements RequestHandler {
 				return;
 			}
 			request.setAttribute("customers", customers);
-			request.getRequestDispatcher("/customer-list.jsp").forward(request, response);
+			request.setAttribute(ManualDispatcherServlet.VIEW_NAME_ATTRIBUTE, "customer-list");
 		}
 	}
 
+	/** Validates form fields and creates one customer. */
 	@Override
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
@@ -144,6 +156,7 @@ public class CustomerServlet extends HttpServlet implements RequestHandler {
 		response.getWriter().println("Customer added successfully.");
 	}
 
+	/** Validates the identifier and fields, then updates the requested customer. */
 	@Override
 	protected void doPut(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
@@ -210,6 +223,7 @@ public class CustomerServlet extends HttpServlet implements RequestHandler {
 		response.getWriter().println("Customer updated successfully.");
 	}
 
+	/** Validates the identifier, then deletes the requested customer. */
 	@Override
 	protected void doDelete(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
