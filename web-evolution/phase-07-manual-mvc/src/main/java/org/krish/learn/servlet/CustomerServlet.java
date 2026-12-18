@@ -12,7 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CustomerServlet extends HttpServlet {
+public class CustomerServlet extends HttpServlet implements RequestHandler {
 	private static final Logger LOGGER = Logger.getLogger(CustomerServlet.class.getName());
 
 	/**
@@ -21,6 +21,21 @@ public class CustomerServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
 	CustomerService customerService;
+
+	@Override
+	public void handle(HttpServletRequest request, HttpServletResponse response)
+			throws ServletException, IOException {
+		switch (request.getMethod()) {
+		case "GET" -> doGet(request, response);
+		case "POST" -> doPost(request, response);
+		case "PUT" -> doPut(request, response);
+		case "DELETE" -> doDelete(request, response);
+		default -> {
+			response.setHeader("Allow", "GET, POST, PUT, DELETE");
+			response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Method not supported for customers.");
+		}
+		}
+	}
 
 	public CustomerServlet() {
 		this.customerService = new CustomerService(new CustomerRepository());

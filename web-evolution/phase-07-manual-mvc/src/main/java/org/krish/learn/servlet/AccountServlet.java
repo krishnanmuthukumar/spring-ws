@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 
-public class AccountServlet extends HttpServlet {
+public class AccountServlet extends HttpServlet implements RequestHandler {
     private static final Logger LOGGER = Logger.getLogger(AccountServlet.class.getName());
     private static final long serialVersionUID = 1L;
 
@@ -21,6 +21,19 @@ public class AccountServlet extends HttpServlet {
 
     public AccountServlet() {
         this.accountService = new AccountService(new AccountRepository());
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        switch (request.getMethod()) {
+        case "GET" -> doGet(request, response);
+        case "POST" -> doPost(request, response);
+        default -> {
+            response.setHeader("Allow", "GET, POST");
+            response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Method not supported for accounts.");
+        }
+        }
     }
 
     @Override

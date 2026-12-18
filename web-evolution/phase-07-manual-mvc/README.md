@@ -25,7 +25,13 @@ sequenceDiagram
 
 - Objective: route all application URLs through one Servlet.
 - Tasks: create `ManualDispatcherServlet`; define handler interfaces; route Customer and Account paths.
-- Acceptance: [ ] feature requests enter one front controller; [ ] unknown routes have a deliberate response.
+- Acceptance: [x] `/customers` and `/accounts` enter `ManualDispatcherServlet`; [x] unknown paths receive HTTP 404.
+
+`ManualDispatcherServlet` selects a `RequestHandler` by servlet path and delegates
+to the customer or account handler. Those handlers dispatch supported HTTP methods
+to the existing feature logic; unsupported methods return HTTP 405 with an `Allow`
+header. Login, logout, lifecycle, and transfer retain their Phase 6 servlet mappings
+while this exercise centralizes the Customer and Account feature routes.
 
 ### 2. Mapping and invocation
 

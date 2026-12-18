@@ -66,12 +66,13 @@
         <url-pattern>/logout</url-pattern>
     </servlet-mapping>
     <servlet>
-        <servlet-name>CustomerServlet</servlet-name>
-        <servlet-class>org.krish.learn.servlet.CustomerServlet</servlet-class>
+        <servlet-name>ManualDispatcherServlet</servlet-name>
+        <servlet-class>org.krish.learn.servlet.ManualDispatcherServlet</servlet-class>
     </servlet>
     <servlet-mapping>
-        <servlet-name>CustomerServlet</servlet-name>
+        <servlet-name>ManualDispatcherServlet</servlet-name>
         <url-pattern>/customers</url-pattern>
+        <url-pattern>/accounts</url-pattern>
     </servlet-mapping>
     <servlet>
         <servlet-name>AccountTransferServlet</servlet-name>
@@ -80,14 +81,6 @@
     <servlet-mapping>
         <servlet-name>AccountTransferServlet</servlet-name>
         <url-pattern>/transfer</url-pattern>
-    </servlet-mapping>
-     <servlet>
-        <servlet-name>AccountServlet</servlet-name>
-        <servlet-class>org.krish.learn.servlet.AccountServlet</servlet-class>
-    </servlet>
-    <servlet-mapping>
-        <servlet-name>AccountServlet</servlet-name>
-        <url-pattern>/accounts</url-pattern>
     </servlet-mapping>
     <welcome-file-list>
         <welcome-file>index.html</welcome-file>
