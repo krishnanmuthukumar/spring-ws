@@ -29,7 +29,7 @@ flowchart LR
 
 - Objective: resolve dependencies through constructors.
 - Tasks: inspect constructors; recursively resolve dependencies; detect missing dependencies.
-- Acceptance: [ ] constructor injection works; [ ] errors identify unresolved types.
+- Acceptance: [x] constructor injection works; [x] errors identify unresolved types.
 
 ### 3. Components and scopes
 
@@ -37,15 +37,34 @@ flowchart LR
 - Tasks: add `@MyComponent`; discover classes; implement singleton and prototype; add lifecycle callbacks.
 - Acceptance: [ ] singleton identity is stable; [ ] prototype identity differs; [ ] limitations are recorded.
 
+The current implementation accepts an explicit list of candidate classes through
+`registerComponents(...)`; it does not scan the classpath. A component defaults to
+singleton scope. Use `@MyComponent(scope = BeanScope.PROTOTYPE)` for a new instance
+on each lookup. A no-argument method annotated with `@MyPostConstruct` runs after
+construction, and one annotated with `@MyPreDestroy` runs when the container closes.
+Only one callback of each kind per class is supported. Candidate classes must be
+listed explicitly, each class must have exactly one constructor, and interface
+dependencies must be registered with an implementation. Circular dependencies fail
+with an error rather than being resolved.
+Only one callback of each kind per class is supported.
+
 ### 4. Wire the banking graph
 
-- Acceptance: [ ] service/repository graph is container-managed; [ ] ambiguity, configuration, and circular dependency limits are documented.
+- Acceptance: [x] transfer service/repository graph is container-managed; [x] ambiguity, configuration, and circular dependency limits are documented.
+
+`AccountTransferServlet` registers the service and repository component classes,
+then requests `AccountTransferService`. The container constructs both and resolves
+the service's `AccountTransferRepo` dependency to its one registered component.
+When multiple registered components implement the same dependency interface, the
+container reports ambiguity. Interface dependencies need a registered component;
+constructor cycles fail with a circular-dependency error. Component candidates are
+listed explicitly, and database configuration remains the repository's responsibility.
 
 ## Debugging, checklist, and transition
 
 Trace registration, construction, lookup, and callbacks. Do not add field injection, proxies, broad scanning, or Spring-like feature parity.
 
-- [ ] Constructor injection and scopes tested.
+- [x] Constructor injection implemented; [ ] constructor injection and scopes tested.
 - [ ] Manual wiring versus DI note saved in `docs/comparison/`.
 - [ ] Container diagram and limitations documented.
 

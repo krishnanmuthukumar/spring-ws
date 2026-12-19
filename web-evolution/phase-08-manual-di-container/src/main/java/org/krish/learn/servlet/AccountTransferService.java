@@ -3,6 +3,7 @@ package org.krish.learn.servlet;
 import java.sql.SQLException;
 
 /** Coordinates transfer requests and validates transfer-level rules. */
+@MyComponent
 public class AccountTransferService {
     private final AccountTransferRepo accountTransferRepository;
 

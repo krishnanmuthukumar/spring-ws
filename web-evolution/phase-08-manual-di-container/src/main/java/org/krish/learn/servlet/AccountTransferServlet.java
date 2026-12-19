@@ -1,9 +1,6 @@
 package org.krish.learn.servlet;
 
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -16,30 +13,26 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class AccountTransferServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(AccountTransferServlet.class.getName());
+    private static final long serialVersionUID = 1L;
 
-    private AccountTransferService accountTransferService;
+    private final BeanContainer container;
+    private final AccountTransferService accountTransferService;
 
     public AccountTransferServlet() {
-         BeanContainer container = new BeanContainer();
-
-        container.register(
-            AccountTransferRepo.class,
-            new AccountTransferRepository()
-        );
-
-        container.register(
-            AccountTransferService.class,
-            new AccountTransferService(
-                container.getBean(AccountTransferRepo.class)
-            )
-        );
-
+        this.container = new BeanContainer();
+        container.registerComponents(AccountTransferService.class, AccountTransferRepository.class);
+        // The container creates the service and finds the repository component for its interface dependency.
         this.accountTransferService = container.getBean(AccountTransferService.class);
     }
-    /**
-     * 
-     */
-    private static final long serialVersionUID = 1L;
+
+    @Override
+    public void destroy() {
+        try {
+            container.close();
+        } finally {
+            super.destroy();
+        }
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
