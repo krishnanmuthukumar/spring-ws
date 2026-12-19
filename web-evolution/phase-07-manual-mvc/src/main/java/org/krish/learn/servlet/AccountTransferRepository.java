@@ -8,7 +8,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /** Performs transfer reads and writes within a single database transaction. */
-public class AccountTransferRepository {
+public class AccountTransferRepository implements AccountTransferRepo{
     private static final Logger LOGGER = Logger.getLogger(AccountTransferRepository.class.getName());
 
     private static final String ACCOUNT_BALANCE_SQL = "SELECT balance FROM accounts WHERE account_id = ?";
@@ -16,6 +16,7 @@ public class AccountTransferRepository {
             "SELECT customer_id, balance FROM accounts WHERE account_id = ? FOR UPDATE";
     private static final String UPDATE_BALANCE_SQL = "UPDATE accounts SET balance = ? WHERE account_id = ?";
 
+    @Override
     public Long getAccountBalance(long accountId) throws IllegalStateException, SQLException {
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(ACCOUNT_BALANCE_SQL)) {
@@ -26,6 +27,7 @@ public class AccountTransferRepository {
         }
     }
 
+    @Override
     public boolean transferFunds(long customerId, long fromAccountId, long toAccountId, long amount,
             String failAfterDebit) throws IllegalStateException, SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {

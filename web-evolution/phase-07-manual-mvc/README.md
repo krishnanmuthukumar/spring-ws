@@ -79,6 +79,8 @@ Deploy the WAR and trace mapping, handler selection, invocation, and forwarding.
 - [x] Centralized Customer and Account errors.
 - [x] Spring MVC comparison note and lifecycle diagram.
 
+Added the AccountTransferRepo interface, which AccountTransferRepository implements. AccountTransferService receives the interface through its constructor, so it depends on the abstraction rather than the database implementation. Another implementation can be supplied without changing the service, as long as it follows the same interface. AccountTransferServlet still manually creates and wires the service and repository; Phase 08 will explore managing that wiring with a DI container.
+
 ## Transition
 
 Phase 8 removes repetitive object construction with a deliberately small DI container.

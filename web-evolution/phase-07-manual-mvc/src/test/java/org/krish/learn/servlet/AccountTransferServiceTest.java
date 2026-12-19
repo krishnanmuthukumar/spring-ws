@@ -13,7 +13,7 @@ class AccountTransferServiceTest {
     @Test
     void transfersFundsAndPassesCustomerIdToRepository() throws Exception {
         long[] transfer = new long[4];
-        AccountTransferRepository repository = new AccountTransferRepository() {
+        AccountTransferRepo repository = new AccountTransferRepo() {
             @Override
             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
                     String failAfterDebit) {
@@ -22,6 +22,11 @@ class AccountTransferServiceTest {
                 transfer[2] = toId;
                 transfer[3] = amount;
                 return true;
+            }
+
+            @Override
+            public Long getAccountBalance(long accountId) {
+                return 1L;
             }
         };
 
@@ -36,11 +41,16 @@ class AccountTransferServiceTest {
 
     @Test
     void rejectsTransferWhenRepositoryReportsCustomerDoesNotOwnSource() {
-        AccountTransferRepository repository = new AccountTransferRepository() {
+        AccountTransferRepo repository = new AccountTransferRepo() {
             @Override
             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
                     String failAfterDebit) {
                 throw new IllegalArgumentException("Source account does not belong to the customer.");
+            }
+
+            @Override
+            public Long getAccountBalance(long accountId) {
+                return 1L;
             }
         };
 
@@ -52,11 +62,16 @@ class AccountTransferServiceTest {
 
     @Test
     void propagatesInsufficientFundsFailureFromRepository() {
-        AccountTransferRepository repository = new AccountTransferRepository() {
+        AccountTransferRepo repository = new AccountTransferRepo() {
             @Override
             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
                     String failAfterDebit) throws SQLException {
                 throw new SQLException("Account balance is not sufficient to initiate transfer.");
+            }
+
+            @Override
+            public Long getAccountBalance(long accountId) {
+                return 1L;
             }
         };
 
@@ -85,7 +100,14 @@ class AccountTransferServiceTest {
 
     @Test
     void returnsAccountBalanceFromRepository() throws Exception {
-        AccountTransferRepository repository = new AccountTransferRepository() {
+        AccountTransferRepo repository = new AccountTransferRepo() {
+
+            @Override
+            public boolean transferFunds(long customerId, long fromId, long toId, long amount,
+                    String failAfterDebit) throws SQLException {
+                return true;
+            }
+
             @Override
             public Long getAccountBalance(long accountId) {
                 return 1000L;

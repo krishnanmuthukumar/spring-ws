@@ -4,10 +4,10 @@ import java.sql.SQLException;
 
 /** Coordinates transfer requests and validates transfer-level rules. */
 public class AccountTransferService {
-    private final AccountTransferRepository accountTransferRepository;
+    private final AccountTransferRepo accountTransferRepository;
 
 
-    AccountTransferService(AccountTransferRepository accountTransferRepository) {
+    AccountTransferService(AccountTransferRepo accountTransferRepository) {
         this.accountTransferRepository = accountTransferRepository;
     }
 
