@@ -23,7 +23,7 @@ flowchart LR
 
 - Objective: register/retrieve objects by type.
 - Tasks: create `BeanContainer`; register instances; retrieve services/repositories; fail clearly for unknown types.
-- Acceptance: [ ] application obtains managed objects instead of constructing the full graph.
+- Acceptance: [x] application obtains managed objects instead of constructing the full graph.
 
 ### 2. Constructor resolution
 
@@ -46,7 +46,6 @@ Only one callback of each kind per class is supported. Candidate classes must be
 listed explicitly, each class must have exactly one constructor, and interface
 dependencies must be registered with an implementation. Circular dependencies fail
 with an error rather than being resolved.
-Only one callback of each kind per class is supported.
 
 ### 4. Wire the banking graph
 
@@ -65,8 +64,8 @@ listed explicitly, and database configuration remains the repository's responsib
 Trace registration, construction, lookup, and callbacks. Do not add field injection, proxies, broad scanning, or Spring-like feature parity.
 
 - [x] Constructor injection implemented; [ ] constructor injection and scopes tested.
-- [ ] Manual wiring versus DI note saved in `docs/comparison/`.
-- [ ] Container diagram and limitations documented.
+- [x] Manual wiring versus DI note saved in `docs/comparison/`.
+- [x] Container diagram and limitations documented.
 
 Spring now becomes useful because the manual container has exposed the problem. Phase 9 replaces it with Spring Core.
 
