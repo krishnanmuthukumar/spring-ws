@@ -8,7 +8,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /** Performs transfer reads and writes within a single database transaction. */
-@MyComponent
+@org.springframework.stereotype.Repository
 public class AccountTransferRepository implements AccountTransferRepo{
     private static final Logger LOGGER = Logger.getLogger(AccountTransferRepository.class.getName());
 

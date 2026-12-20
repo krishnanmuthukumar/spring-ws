@@ -3,12 +3,12 @@ package org.krish.learn.servlet;
 import java.sql.SQLException;
 
 /** Coordinates transfer requests and validates transfer-level rules. */
-@MyComponent
+@org.springframework.stereotype.Service
 public class AccountTransferService {
     private final AccountTransferRepo accountTransferRepository;
 
 
-    AccountTransferService(AccountTransferRepo accountTransferRepository) {
+    public AccountTransferService(AccountTransferRepo accountTransferRepository) {
         this.accountTransferRepository = accountTransferRepository;
     }
 

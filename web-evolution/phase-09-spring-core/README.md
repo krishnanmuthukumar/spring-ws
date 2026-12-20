@@ -27,7 +27,28 @@ flowchart TB
 
 - Objective: create an ApplicationContext.
 - Tasks: register a service/repository using XML, Java configuration, and component scanning; compare definitions.
-- Acceptance: [ ] each style produces working beans.
+- Acceptance: [x] each style produces working beans.
+
+Run this command from this phase's directory in PowerShell:
+
+```powershell
+mvn compile exec:java '-Dexec.mainClass=org.krish.learn.servlet.ApplicationContextComparison'
+```
+
+It opens and closes three independent contexts and resolves
+`AccountTransferService` plus `AccountTransferRepo` from each one:
+
+
+| Style | Definition location | How dependencies are wired |
+|---|---|---|
+| XML | `src/main/resources/applicationContext.xml` | `<constructor-arg ref="..."/>` |
+| Java configuration | `SpringCoreConfig` | `@Bean` methods and a method parameter |
+| Component scan | `ComponentScanConfig` | `@Service`, `@Repository`, and constructor injection |
+
+The service/repository graph is the same in each context. Bean names and
+definitions differ: XML names are explicit, `@Bean` names come from method
+names, and scanned component names default to decapitalized class names. Each
+context is created separately so the three registration styles do not collide.
 
 ### 2. Injection and scopes
 
