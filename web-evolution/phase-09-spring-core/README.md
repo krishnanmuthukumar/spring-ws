@@ -54,7 +54,40 @@ context is created separately so the three registration styles do not collide.
 
 - Objective: observe resolution and identity.
 - Tasks: use constructor injection; compare singleton/prototype; inspect BeanFactory versus ApplicationContext.
-- Acceptance: [ ] dependencies are explicit; [ ] scope behavior is demonstrated.
+- Acceptance: [x] dependencies are explicit; [x] scope identity is demonstrated; [x] BeanFactory and ApplicationContext startup behavior is compared.
+
+The customer service uses constructor injection: `CustomerService` receives a
+`CustomerRepository`, and `applicationContext.xml` wires it to
+`CustomerDBRepository`. `ManualDispatcherServlet` gets the Spring-managed
+`CustomerService` from the application context and passes it to
+`CustomerServlet`.
+
+Run the scope identity comparison from this phase's directory:
+
+```powershell
+mvn compile exec:java '-Dexec.mainClass=org.krish.learn.servlet.BeanScopeComparision'
+```
+
+`SpringCoreConfig` defines `AccountTransferRepository` as prototype and
+`AccountTransferService` as singleton. The comparison retrieves each bean twice:
+the service lookups return the same object, while direct repository lookups
+return different objects. The singleton service retains the prototype repository
+that was injected when the service was created; later direct lookups do not
+replace that dependency.
+
+Compare `BeanFactory` and `ApplicationContext` with:
+
+```powershell
+mvn compile exec:java '-Dexec.mainClass=org.krish.learn.servlet.BeanFactoryApplicationContextComparison'
+```
+
+Both containers load the same `beans.xml` definitions. The plain
+`DefaultListableBeanFactory` creates the singleton when `getBean()` is called;
+the `ClassPathXmlApplicationContext` creates its non-lazy singleton during
+context startup. The web application also uses these container types: its
+listener creates the application context for customer beans and the bean
+factory for account beans, and the dispatcher retrieves each service from its
+own container.
 
 ### 3. Lifecycle, post-processing, and events
 

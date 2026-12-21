@@ -8,7 +8,13 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /** Customer request handlers; the dispatcher is responsible for sending their results. */
 public class CustomerServlet {
-    private final CustomerService customerService = new CustomerService(new CustomerRepository());
+    
+    private final CustomerService customerService;
+
+    public CustomerServlet(CustomerService customerService) {
+        this.customerService = customerService;
+    }
+
 
     /** Lists all customers or returns one matching the optional id query parameter. */
     public HandlerResult handleGet(HandlerContext context) throws Exception {

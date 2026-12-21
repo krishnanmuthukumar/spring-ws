@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
+      <bean id="accountDBRepository"
+            class="org.krish.learn.servlet.AccountDBRepository" />
+      <bean id="accountService"
+            class="org.krish.learn.servlet.AccountService">
+            <constructor-arg ref="accountDBRepository" />
+      </bean>
+</beans>

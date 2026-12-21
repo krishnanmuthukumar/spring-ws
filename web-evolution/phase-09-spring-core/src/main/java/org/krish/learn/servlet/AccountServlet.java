@@ -8,7 +8,11 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /** Account request handlers; the dispatcher is responsible for sending their results. */
 public class AccountServlet {
-    private final AccountService accountService = new AccountService(new AccountRepository());
+    private final AccountService accountService;
+
+    public AccountServlet(AccountService accountService){
+        this.accountService = accountService;
+    }
 
     /** Lists all accounts or returns one matching the optional id query parameter. */
     public HandlerResult handleGet(HandlerContext context) throws Exception {

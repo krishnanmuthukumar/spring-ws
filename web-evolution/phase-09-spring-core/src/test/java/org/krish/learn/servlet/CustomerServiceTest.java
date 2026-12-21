@@ -2,117 +2,124 @@ package org.krish.learn.servlet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import org.junit.jupiter.api.Test;
-import org.krish.learn.servlet.Customer;
-import org.krish.learn.servlet.CustomerRepository;
-import org.krish.learn.servlet.CustomerService;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.SQLException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import java.util.List;
 import java.util.Optional;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
 
 class CustomerServiceTest {
 
     @Test
-    void testGetCustomerById() throws Exception {
-        Customer expectedCustomer = new Customer("John", "Doe", "john.doe@example.com");
-        expectedCustomer.setCustomerId(1L);
-
-        CustomerRepository customerRepository = new CustomerRepository() {
+    void getCustomerById() throws SQLException {
+        Customer expected = new Customer("John", "Doe", "john.doe@example.com");
+        expected.setCustomerId(1L);
+        CustomerRepository repository = new StubCustomerRepository() {
             @Override
             public Customer getCustomerById(long id) {
-                return id == 1L ? expectedCustomer : null;
+                return id == 1L ? expected : null;
             }
         };
 
-        CustomerService customerService = new CustomerService(customerRepository);
+        Customer actual = new CustomerService(repository).getCustomerById(1L);
 
-        Customer actualCustomer = customerService.getCustomerById(1L);
-
-        assertNotNull(actualCustomer);
-        assertEquals(expectedCustomer.getCustomerId(), actualCustomer.getCustomerId());
-        assertEquals(expectedCustomer.getFirstName(), actualCustomer.getFirstName());
-        assertEquals(expectedCustomer.getLastName(), actualCustomer.getLastName());
-        assertEquals(expectedCustomer.getEmail(), actualCustomer.getEmail());
+        assertNotNull(actual);
+        assertEquals(expected.getCustomerId(), actual.getCustomerId());
+        assertEquals(expected.getFirstName(), actual.getFirstName());
+        assertEquals(expected.getLastName(), actual.getLastName());
+        assertEquals(expected.getEmail(), actual.getEmail());
     }
 
     @Test
     void getAllCustomers() throws SQLException {
-        CustomerRepository customerRepository = new CustomerRepository() {
+        List<Customer> expected = List.of(
+                new Customer("John", "Doe", "john.doe@example.com"),
+                new Customer("Jane", "Smith", "jane.smith@example.com"),
+                new Customer("Bob", "Johnson", "bob.johnson@example.com"));
+        CustomerRepository repository = new StubCustomerRepository() {
             @Override
             public List<Customer> getAllCustomers() {
-                return List.of(
-                        new Customer("John", "Doe", "john.doe@example.com"),
-                        new Customer("Jane", "Smith", "jane.smith@example.com"),
-                        new Customer("Bob", "Johnson", "bob.johnson@example.com"));
+                return expected;
             }
         };
 
-        CustomerService customerService = new CustomerService(customerRepository);
+        List<Customer> actual = new CustomerService(repository).getAllCustomers();
 
-        var customers = customerService.getAllCustomers();
-
-        assertNotNull(customers);
-        assertEquals(3, customers.size());
+        assertNotNull(actual);
+        assertEquals(expected, actual);
     }
 
     @Test
-    void testInsertCustomer() throws SQLException {
-
-        CustomerRepository customerRepository = new CustomerRepository() {
+    void insertCustomer() throws SQLException {
+        CustomerRepository repository = new StubCustomerRepository() {
             @Override
             public Customer insertCustomer(Customer customer) {
-                // Simulate successful insertion
                 customer.setCustomerId(1L);
                 return customer;
             }
         };
+        Customer customer = new Customer("Alice", "Williams", "alice.williams@example.com");
 
-        CustomerService customerService = new CustomerService(customerRepository);
+        Optional<Customer> inserted = new CustomerService(repository).insertCustomer(customer);
 
-        Customer newCustomer = new Customer("Alice", "Williams", "alice.williams@example.com");
-
-        Optional<Customer> insertedCustomer = customerService.insertCustomer(newCustomer);
-
-        assertNotNull(insertedCustomer);
-        assertTrue(insertedCustomer.isPresent());
-        assertEquals(newCustomer.getCustomerId(), insertedCustomer.get().getCustomerId());
-        assertEquals(newCustomer.getFirstName(), insertedCustomer.get().getFirstName());
-        assertEquals(newCustomer.getLastName(), insertedCustomer.get().getLastName());
-        assertEquals(newCustomer.getEmail(), insertedCustomer.get().getEmail());
+        assertTrue(inserted.isPresent());
+        assertEquals(1L, inserted.get().getCustomerId());
+        assertEquals(customer.getFirstName(), inserted.get().getFirstName());
+        assertEquals(customer.getLastName(), inserted.get().getLastName());
+        assertEquals(customer.getEmail(), inserted.get().getEmail());
     }
 
     @Test
     void updateCustomer() throws SQLException {
-        CustomerRepository customerRepository = new CustomerRepository() {
+        CustomerRepository repository = new StubCustomerRepository() {
             @Override
             public boolean updateCustomer(Customer customer) {
-                // Simulate successful update
                 return true;
             }
         };
 
-        CustomerService customerService = new CustomerService(customerRepository);
-        boolean result = customerService
-                .updateCustomer(new Customer("Alice", "Williams", "alice.williams@example.com"));
-        assertTrue(result);
+        assertTrue(new CustomerService(repository).updateCustomer(
+                new Customer("Alice", "Williams", "alice.williams@example.com")));
     }
 
     @Test
     void deleteCustomer() throws SQLException {
-        CustomerRepository customerRepository = new CustomerRepository() {
+        CustomerRepository repository = new StubCustomerRepository() {
             @Override
             public boolean deleteCustomer(long customerId) {
-                // Simulate successful deletion
                 return true;
             }
         };
 
-        CustomerService customerService = new CustomerService(customerRepository);
-        boolean result = customerService.deleteCustomer(1L);
-        assertTrue(result);
+        assertTrue(new CustomerService(repository).deleteCustomer(1L));
+    }
+
+    private abstract static class StubCustomerRepository implements CustomerRepository {
+        @Override
+        public Customer getCustomerById(long id) {
+            return null;
+        }
+
+        @Override
+        public List<Customer> getAllCustomers() {
+            return List.of();
+        }
+
+        @Override
+        public Customer insertCustomer(Customer customer) {
+            return customer;
+        }
+
+        @Override
+        public boolean updateCustomer(Customer customer) {
+            return false;
+        }
+
+        @Override
+        public boolean deleteCustomer(long customerId) {
+            return false;
+        }
     }
 }

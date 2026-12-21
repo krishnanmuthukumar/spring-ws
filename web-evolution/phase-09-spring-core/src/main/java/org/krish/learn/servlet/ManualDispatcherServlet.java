@@ -12,21 +12,46 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.ApplicationContext;
+import org.springframework.beans.factory.BeanFactory;
 
 /** Central URL/method router and logical view resolver for Customer and Account. */
 public class ManualDispatcherServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(ManualDispatcherServlet.class.getName());
 
-    private final Map<Route, RequestHandler> routes;
+    private Map<Route, RequestHandler> routes;
     private final Map<String, String> views = Map.of(
             "customer-list", "/customer-list.jsp",
             "account-list", "/account-list.jsp");
 
     /** Creates feature handlers and registers the supported path/method pairs. */
     public ManualDispatcherServlet() {
-        CustomerServlet customers = new CustomerServlet();
-        AccountServlet accounts = new AccountServlet();
+        
+    }
+
+    @Override
+    public void init() throws ServletException {
+        var context = (ApplicationContext) getServletContext().getAttribute("springContext");
+
+        if(context == null) {
+            throw new ServletException("Spring context was not initialized");
+        }
+
+        CustomerService customerService = context.getBean(CustomerService.class);
+        CustomerServlet customers = new CustomerServlet(customerService);
+
+        var factory = (BeanFactory) getServletContext().getAttribute("beanFactory");
+
+        if(factory == null) {
+            throw new ServletException("Spring beanFactory was not initialized");
+        }
+
+        AccountService accountService = factory.getBean(AccountService.class);
+
+        
+        AccountServlet accounts = new AccountServlet(accountService);
+
         routes = Map.ofEntries(
                 Map.entry(new Route("/customers", "GET"), customers::handleGet),
                 Map.entry(new Route("/customers", "POST"), customers::handlePost),
