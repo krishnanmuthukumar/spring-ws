@@ -21,6 +21,10 @@
 
     <mvc:annotation-driven/>
 
+    <mvc:interceptors>
+        <bean class="org.krish.learn.servlet.RequestAuditInterceptor"/>
+    </mvc:interceptors>
+
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver"
           p:prefix="/WEB-INF/views/"
           p:suffix=".jsp"/>

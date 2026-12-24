@@ -16,6 +16,7 @@
         <url-pattern>/customers</url-pattern>
         <url-pattern>/accounts</url-pattern>
         <url-pattern>/transfer</url-pattern>
+        <url-pattern>/spring/*</url-pattern>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
     <filter>
@@ -27,6 +28,7 @@
         <url-pattern>/customers</url-pattern>
         <url-pattern>/accounts</url-pattern>
         <url-pattern>/transfer</url-pattern>
+        <url-pattern>/spring/*</url-pattern>
         <dispatcher>REQUEST</dispatcher>
     </filter-mapping>
     <filter>
