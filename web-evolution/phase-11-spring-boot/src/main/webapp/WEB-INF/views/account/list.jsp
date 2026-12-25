@@ -6,8 +6,8 @@
 <body>
     <h1>Accounts</h1>
     <c:if test="${not empty message}"><p><c:out value="${message}" /></p></c:if>
-    <p><a href="${pageContext.request.contextPath}/spring/accounts/new">Create account</a></p>
-    <p><a href="${pageContext.request.contextPath}/spring/accounts/api">View account JSON</a></p>
+    <p><a href="${pageContext.request.contextPath}/accounts/new">Create account</a></p>
+    <p><a href="${pageContext.request.contextPath}/accounts/api">View account JSON</a></p>
     <c:choose>
         <c:when test="${empty accounts}"><p>No accounts available.</p></c:when>
         <c:otherwise>

@@ -12,12 +12,12 @@
             </c:forEach>
         </ul>
     </c:if>
-    <form action="${pageContext.request.contextPath}/spring/customers" method="post">
+    <form action="${pageContext.request.contextPath}/customers" method="post">
         <label>First name <input name="firstName" value="<c:out value='${customerForm.firstName}'/>" required></label><br>
         <label>Last name <input name="lastName" value="<c:out value='${customerForm.lastName}'/>" required></label><br>
         <label>Email <input type="email" name="email" value="<c:out value='${customerForm.email}'/>" required></label><br>
         <button type="submit">Create</button>
     </form>
-    <p><a href="${pageContext.request.contextPath}/spring/customers">Back to customers</a></p>
+    <p><a href="${pageContext.request.contextPath}/customers">Back to customers</a></p>
 </body>
 </html>

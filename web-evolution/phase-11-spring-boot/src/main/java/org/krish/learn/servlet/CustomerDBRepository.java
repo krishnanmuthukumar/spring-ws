@@ -9,7 +9,9 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import org.springframework.stereotype.Repository;
 
+@Repository
 public class CustomerDBRepository implements CustomerRepository{
 
     private static final Logger LOGGER = Logger.getLogger(CustomerDBRepository.class.getName());

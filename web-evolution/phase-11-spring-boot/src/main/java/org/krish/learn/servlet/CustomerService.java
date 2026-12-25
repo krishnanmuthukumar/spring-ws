@@ -2,13 +2,14 @@ package org.krish.learn.servlet;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import java.util.Optional;
+
+import org.springframework.stereotype.Service;
 
 /**
  * CustomerService
  */
+@Service
 public class CustomerService {
 
     CustomerRepository customerRepository;

@@ -28,20 +28,20 @@ public class AccountController {
         this.accountService = accountService;
     }
 
-    /** Server-rendered collection page: GET /spring/accounts */
+    /** Server-rendered collection page: GET /accounts */
     @GetMapping
     public String accountList(Model model) throws SQLException {
         model.addAttribute("accounts", accountService.getAccounts());
         return "account/list";
     }
 
-    /** Server-rendered form: GET /spring/accounts/new */
+    /** Server-rendered form: GET /accounts/new */
     @GetMapping("/new")
     public String accountForm() {
         return "account/form";
     }
 
-    /** Form binding: POST /spring/accounts */
+    /** Form binding: POST /accounts */
     @PostMapping
     public String createAccount(
             @Valid @ModelAttribute("accountForm") AccountForm form,
@@ -55,7 +55,7 @@ public class AccountController {
         accountService.insertAccount(new Account(form.getCustomerId(), form.getAccountNumber(),
                 form.getAccountType(), form.getBalance()));
         redirectAttributes.addFlashAttribute("message", "Account created successfully.");
-        return "redirect:/spring/accounts";
+        return "redirect:/accounts";
     }
 
     /** JSON create route, used to demonstrate @ControllerAdvice validation errors. */
@@ -70,14 +70,14 @@ public class AccountController {
         return ResponseEntity.status(201).body(account);
     }
 
-    /** JSON collection: GET /spring/accounts/api */
+    /** JSON collection: GET /accounts/api */
     @GetMapping(value = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public List<Account> accountsJson() throws SQLException {
         return accountService.getAccounts();
     }
 
-    /** JSON item: GET /spring/accounts/api/123 */
+    /** JSON item: GET /accounts/api/123 */
     @GetMapping(value = "/api/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Account> accountJson(@PathVariable("id") long id) throws SQLException {

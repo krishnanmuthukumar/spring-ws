@@ -6,8 +6,8 @@
 <body>
     <h1>Customers</h1>
     <c:if test="${not empty message}"><p><c:out value="${message}" /></p></c:if>
-    <p><a href="${pageContext.request.contextPath}/spring/customers/new">Create customer</a></p>
-    <p><a href="${pageContext.request.contextPath}/spring/customers/api">View customer JSON</a></p>
+    <p><a href="${pageContext.request.contextPath}/customers/new">Create customer</a></p>
+    <p><a href="${pageContext.request.contextPath}/customers/api">View customer JSON</a></p>
     <c:choose>
         <c:when test="${empty customers}"><p>No customers available.</p></c:when>
         <c:otherwise>

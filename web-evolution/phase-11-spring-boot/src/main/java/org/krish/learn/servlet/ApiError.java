@@ -1,6 +1,5 @@
 package org.krish.learn.servlet;
 
-import java.time.Instant;
 import java.util.Map;
 
 /** Consistent response body for errors raised by Spring MVC endpoints. */

@@ -7,9 +7,13 @@ import java.sql.PreparedStatement;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import org.springframework.stereotype.Repository;
+
 import java.util.ArrayList;
 import java.util.List;
 
+@Repository
 class AccountDBRepository implements AccountRepository{
     private static final Logger LOGGER = Logger.getLogger(AccountRepository.class.getName());
 

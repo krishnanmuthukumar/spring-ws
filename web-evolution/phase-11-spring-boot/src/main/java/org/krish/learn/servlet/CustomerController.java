@@ -28,20 +28,20 @@ public class CustomerController {
         this.customerService = customerService;
     }
 
-    /** Server-rendered collection page: GET /spring/customers */
+    /** Server-rendered collection page: GET /customers */
     @GetMapping
     public String customerList(Model model) throws SQLException {
         model.addAttribute("customers", customerService.getAllCustomers());
         return "customer/list";
     }
 
-    /** Server-rendered form: GET /spring/customers/new */
+    /** Server-rendered form: GET /customers/new */
     @GetMapping("/new")
     public String customerForm() {
         return "customer/form";
     }
 
-    /** Form binding: POST /spring/customers */
+    /** Form binding: POST /customers */
     @PostMapping
     public String createCustomer(
             @Valid @ModelAttribute("customerForm") CustomerForm form,
@@ -55,7 +55,7 @@ public class CustomerController {
         Customer customer = new Customer(form.getFirstName(), form.getLastName(), form.getEmail());
         customerService.insertCustomer(customer);
         redirectAttributes.addFlashAttribute("message", "Customer created successfully.");
-        return "redirect:/spring/customers";
+        return "redirect:/customers";
     }
 
     /** JSON create route, used to demonstrate @ControllerAdvice validation errors. */
@@ -69,14 +69,14 @@ public class CustomerController {
         return ResponseEntity.status(201).body(customer);
     }
 
-    /** JSON collection: GET /spring/customers/api */
+    /** JSON collection: GET /customers/api */
     @GetMapping(value = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public List<Customer> customersJson() throws SQLException {
         return customerService.getAllCustomers();
     }
 
-    /** JSON item: GET /spring/customers/api/123 */
+    /** JSON item: GET /customers/api/123 */
     @GetMapping(value = "/api/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public ResponseEntity<Customer> customerJson(@PathVariable("id") long id) throws SQLException {
