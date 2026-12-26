@@ -28,7 +28,16 @@ flowchart LR
 
 - Objective: run Spring MVC as Boot.
 - Tasks: create Boot Maven project; move controllers/services; start embedded Tomcat; inspect composed annotations.
-- Acceptance: [ ] `mvn spring-boot:run` starts; [ ] endpoint behavior is preserved.
+- Acceptance: [x] `mvn spring-boot:run` starts; [x] endpoint behavior is preserved for the routes verified below.
+
+#### Review notes
+
+- The Boot Maven parent, `spring-boot-starter-web`, and Spring Boot Maven plugin are configured in `pom.xml`.
+- `SpringBootDemoApplication` uses `@SpringBootApplication`. That composed annotation includes Boot configuration, auto-configuration, and component scanning. Controllers and services are under the application package, so they are discovered as Spring beans.
+- `mvn spring-boot:run` was run successfully. Startup logs confirmed embedded Tomcat listening on port 8080 and the application starting.
+- `GET /` returned 200 and served the project index page. `GET /customers/api/0` returned 400 with the expected JSON error for a non-positive customer ID.
+- The customer and account MVC controllers, services, and JSP views are present. Database-backed routes were not exercised because database configuration and availability were not established; full endpoint preservation for those routes remains unverified.
+- The Maven project is packaged as a WAR and declares Tomcat with `provided` scope. The required `spring-boot:run` command still starts embedded Tomcat; this project also supports WAR deployment.
 
 ### 2. Inspect auto-configuration
 
