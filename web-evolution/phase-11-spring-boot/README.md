@@ -43,7 +43,27 @@ flowchart LR
 
 - Objective: learn what Boot contributes.
 - Tasks: inspect starters, dependency management, condition evaluation, and matched/missing conditions.
-- Acceptance: [ ] explain at least three auto-configurations.
+- Acceptance: [x] explain at least three auto-configurations.
+
+#### Review notes
+
+- `spring-boot-starter-web` brings in Spring MVC, Jackson, the servlet stack, and Boot's logging starter. `spring-boot-starter-validation` brings in Jakarta Validation and Hibernate Validator. Tomcat is declared with `provided` scope because this project is packaged as a WAR; `tomcat-embed-jasper` supplies JSP compilation. PostgreSQL and JSTL are direct dependencies for this app.
+
+- The `spring-boot-starter-parent` is pinned to Boot `3.5.0`. It supplies dependency management and plugin defaults, so most dependencies above omit versions. PostgreSQL (`42.7.7`) and the two JSTL artifacts (`3.0.0` and `3.0.1`) specify versions directly, overriding or bypassing managed versions. `mvn dependency:tree` showed managed Spring Framework `6.2.7`, embedded Tomcat `10.1.41`, Jackson `2.19.0`, and Hibernate Validator `8.0.2.Final`.
+
+- `debug=true` in `application.properties` prints Boot's condition evaluation report at startup. Conditions are evaluated against the classpath, application type, properties, and beans already present. Positive matches show why configuration applied; negative matches show which required condition failed. The report is diagnostic, not a list of every bean in the application.
+
+- `DispatcherServletAutoConfiguration` matched because Spring MVC's `DispatcherServlet` is on the classpath and the app is a servlet web application. No application-provided dispatcher servlet existed, so Boot created and registered one; startup logs showed it mapped to `/`.
+
+- `WebMvcAutoConfiguration` matched for the servlet application with Spring MVC available. Boot supplied MVC infrastructure including request mapping, message conversion, and static resource handling. Its `hiddenHttpMethodFilter` did not match because `spring.mvc.hiddenmethod.filter.enabled` was not set; its Problem Details configuration did not match because `spring.mvc.problemdetails.enabled` was not set.
+
+- `JacksonAutoConfiguration` matched because Jackson's `ObjectMapper` is present through the web starter. Boot configured the JSON mapper and HTTP message conversion used for JSON request/response bodies. This is why controller responses can be serialized without manually declaring an `ObjectMapper`.
+
+- `ErrorMvcAutoConfiguration` matched in the servlet app and supplied the default error attributes/controller and fallback error handling. Its whitelabel error view matched because no custom error template was found and `server.error.whitelabel.enabled` defaults to true.
+
+- A useful missing example is `SecurityAutoConfiguration`: it did not match because Spring Security's authentication classes are absent. `WebFluxAutoConfiguration` also did not match because this is a servlet MVC app and the WebFlux classes are absent. Having a PostgreSQL JDBC driver alone does not configure a `DataSource`; this project has no JDBC starter/JDBC classes or datasource URL in the current setup.
+
+- To reproduce: from this directory run `mvn dependency:tree`, then `mvn spring-boot:run`. The successful startup report included positive and negative matches and showed embedded Tomcat listening on port 8080. Remove or set `debug=false` after the exercise to avoid verbose condition diagnostics on every startup.
 
 ### 3. Profiles and packaging
 
