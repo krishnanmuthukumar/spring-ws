@@ -51,7 +51,7 @@ flowchart LR
 
 - The `spring-boot-starter-parent` is pinned to Boot `3.5.0`. It supplies dependency management and plugin defaults, so most dependencies above omit versions. PostgreSQL (`42.7.7`) and the two JSTL artifacts (`3.0.0` and `3.0.1`) specify versions directly, overriding or bypassing managed versions. `mvn dependency:tree` showed managed Spring Framework `6.2.7`, embedded Tomcat `10.1.41`, Jackson `2.19.0`, and Hibernate Validator `8.0.2.Final`.
 
-- `debug=true` in `application.properties` prints Boot's condition evaluation report at startup. Conditions are evaluated against the classpath, application type, properties, and beans already present. Positive matches show why configuration applied; negative matches show which required condition failed. The report is diagnostic, not a list of every bean in the application.
+- Set `debug=true` or pass `--debug` to print Boot's condition evaluation report at startup. Conditions are evaluated against the classpath, application type, properties, and beans already present. Positive matches show why configuration applied; negative matches show which required condition failed. The report is diagnostic, not a list of every bean in the application.
 
 - `DispatcherServletAutoConfiguration` matched because Spring MVC's `DispatcherServlet` is on the classpath and the app is a servlet web application. No application-provided dispatcher servlet existed, so Boot created and registered one; startup logs showed it mapped to `/`.
 
@@ -63,13 +63,20 @@ flowchart LR
 
 - A useful missing example is `SecurityAutoConfiguration`: it did not match because Spring Security's authentication classes are absent. `WebFluxAutoConfiguration` also did not match because this is a servlet MVC app and the WebFlux classes are absent. Having a PostgreSQL JDBC driver alone does not configure a `DataSource`; this project has no JDBC starter/JDBC classes or datasource URL in the current setup.
 
-- To reproduce: from this directory run `mvn dependency:tree`, then `mvn spring-boot:run`. The successful startup report included positive and negative matches and showed embedded Tomcat listening on port 8080. Remove or set `debug=false` after the exercise to avoid verbose condition diagnostics on every startup.
+- To reproduce: from this directory run `mvn dependency:tree`, then `mvn spring-boot:run -- --debug`. The successful startup report included positive and negative matches and showed embedded Tomcat listening on port 8080. The app now defaults to `debug=false` to avoid verbose condition diagnostics on every startup.
 
 ### 3. Profiles and packaging
 
 - Objective: make startup environment-aware.
 - Tasks: add properties; create development/production profiles; build executable JAR; pass a command-line override; compare WAR/JAR deployment.
-- Acceptance: [ ] `java -jar` starts; [ ] profile choice is observable; [ ] comparison is documented.
+- Acceptance: [x] `java -jar` starts; [x] profile choice is observable; [x] comparison is documented.
+
+#### Review notes
+
+- Shared settings live in `application.properties`. `spring.profiles.default=dev` selects the development profile when no profile is supplied. `application-dev.properties` and `application-prod.properties` set an environment marker and environment-specific settings. The startup runner logs that marker, so the selected profile is visible even before making a request.
+- Build the executable JAR from this directory with `mvn clean package`, then run the default development profile with `java -jar target/phase-11-spring-boot-1.0.0.jar`. Choose production explicitly with `java -jar target/phase-11-spring-boot-1.0.0.jar --spring.profiles.active=prod`. Command-line properties override file settings; for example `--server.port=9090` starts on port 9090. Confirm the startup output says `Application environment: development` or `production` and prints the selected profile. Verified with `java -jar ... --spring.profiles.active=prod --server.port=0`: Boot selected `prod`, bound an ephemeral port, and logged `Application environment: production`.
+- A JAR runs with its bundled dependencies and embedded Tomcat, so `java -jar` is the normal deployment path and the process owns its HTTP port. A WAR is deployed to an externally managed Servlet container, which owns the port, lifecycle, and container configuration. This project is configured for executable JAR packaging. To produce a traditional external-container WAR, change Maven packaging to `war`, mark `spring-boot-starter-tomcat` as `provided`, and retain `SpringBootServletInitializer` (already implemented by the application class); then build and deploy the WAR to a compatible Jakarta Servlet container. The trade-off is a separately managed app server versus a self-contained app process.
+- `mvn clean package` produces the executable artifact; the explicit profile and port options above are the runtime overrides. Keep environment-specific credentials outside the checked-in profile files and supply secrets through environment variables or another deployment secret store.
 
 ### 4. Actuator
 
