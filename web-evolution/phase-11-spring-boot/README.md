@@ -37,7 +37,7 @@ flowchart LR
 - `mvn spring-boot:run` was run successfully. Startup logs confirmed embedded Tomcat listening on port 8080 and the application starting.
 - `GET /` returned 200 and served the project index page. `GET /customers/api/0` returned 400 with the expected JSON error for a non-positive customer ID.
 - The customer and account MVC controllers, services, and JSP views are present. Database-backed routes were not exercised because database configuration and availability were not established; full endpoint preservation for those routes remains unverified.
-- The Maven project is packaged as a WAR and declares Tomcat with `provided` scope. The required `spring-boot:run` command still starts embedded Tomcat; this project also supports WAR deployment.
+- The Maven project is packaged as an executable JAR. The web starter supplies embedded Tomcat, and `spring-boot:run` starts it for local development. The application class retains `SpringBootServletInitializer` so it can be adapted to WAR packaging for external-container deployment.
 
 ### 2. Inspect auto-configuration
 
@@ -47,7 +47,7 @@ flowchart LR
 
 #### Review notes
 
-- `spring-boot-starter-web` brings in Spring MVC, Jackson, the servlet stack, and Boot's logging starter. `spring-boot-starter-validation` brings in Jakarta Validation and Hibernate Validator. Tomcat is declared with `provided` scope because this project is packaged as a WAR; `tomcat-embed-jasper` supplies JSP compilation. PostgreSQL and JSTL are direct dependencies for this app.
+- `spring-boot-starter-web` brings in Spring MVC, Jackson, the servlet stack, embedded Tomcat, and Boot's logging starter. `spring-boot-starter-validation` brings in Jakarta Validation and Hibernate Validator. `tomcat-embed-jasper` supplies JSP compilation. PostgreSQL and JSTL are direct dependencies for this app.
 
 - The `spring-boot-starter-parent` is pinned to Boot `3.5.0`. It supplies dependency management and plugin defaults, so most dependencies above omit versions. PostgreSQL (`42.7.7`) and the two JSTL artifacts (`3.0.0` and `3.0.1`) specify versions directly, overriding or bypassing managed versions. `mvn dependency:tree` showed managed Spring Framework `6.2.7`, embedded Tomcat `10.1.41`, Jackson `2.19.0`, and Hibernate Validator `8.0.2.Final`.
 
@@ -61,7 +61,7 @@ flowchart LR
 
 - `ErrorMvcAutoConfiguration` matched in the servlet app and supplied the default error attributes/controller and fallback error handling. Its whitelabel error view matched because no custom error template was found and `server.error.whitelabel.enabled` defaults to true.
 
-- A useful missing example is `SecurityAutoConfiguration`: it did not match because Spring Security's authentication classes are absent. `WebFluxAutoConfiguration` also did not match because this is a servlet MVC app and the WebFlux classes are absent. Having a PostgreSQL JDBC driver alone does not configure a `DataSource`; this project has no JDBC starter/JDBC classes or datasource URL in the current setup.
+- A useful missing example is `SecurityAutoConfiguration`: it did not match because Spring Security's authentication classes are absent. `WebFluxAutoConfiguration` also did not match because this is a servlet MVC app and the WebFlux classes are absent. The project includes raw JDBC repository code and a PostgreSQL driver, but it has no Spring JDBC starter, auto-configured `DataSource`, or datasource URL; the repositories read `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from the process environment.
 
 - To reproduce: from this directory run `mvn dependency:tree`, then `mvn spring-boot:run -- --debug`. The successful startup report included positive and negative matches and showed embedded Tomcat listening on port 8080. The app now defaults to `debug=false` to avoid verbose condition diagnostics on every startup.
 
@@ -82,16 +82,24 @@ flowchart LR
 
 - Objective: expose basic operational information.
 - Tasks: add Actuator; inspect health/info; document endpoint exposure and sensitive settings.
-- Acceptance: [ ] health endpoint works; [ ] secrets are external.
+- Acceptance: [x] health endpoint works; [x] secrets are external.
+
+#### Review notes
+
+- Added `spring-boot-starter-actuator`. The HTTP endpoints are under `/actuator`; only `health` and `info` are exposed over HTTP. This keeps diagnostic endpoints such as `env`, `configprops`, `beans`, and `heapdump` unavailable over the web.
+- `GET /actuator/health` returns the service health status. `management.endpoint.health.show-details=never` prevents component details from being returned to unauthenticated callers. `GET /actuator/info` returns the non-sensitive `info.app.*` values from shared configuration.
+- Actuator endpoint exposure and authorization are separate controls. This app exposes only health and info, and health details are hidden. In a public deployment, restrict access to the management endpoints at the network or security layer; do not expose `env` or `configprops` casually because they can reveal configuration values.
+- There are no database credentials or other secrets in the checked-in properties. When a database is configured, use environment variables or a secret manager, for example `SPRING_DATASOURCE_PASSWORD`, instead of committing a password. Spring's relaxed binding maps that environment variable to `spring.datasource.password`.
+- Verify from this directory with `mvn clean package`, then start `java -jar target/phase-11-spring-boot-1.0.0.jar --server.port=18080`. Request `http://localhost:18080/actuator/health` and `http://localhost:18080/actuator/info`. `GET /actuator/env` should return 404 because it is not exposed.
 
 ## Debugging, mistakes, and checklist
 
 Use condition reports and startup logs. Avoid floating versions, exposing all Actuator endpoints, and confusing embedded with external Tomcat.
 
-- [ ] Standalone Boot app.
-- [ ] Auto-configuration notes.
-- [ ] Profiles and executable JAR.
-- [ ] WAR/JAR comparison and Actuator check.
+- [x] Standalone Boot app.
+- [x] Auto-configuration notes.
+- [x] Profiles and executable JAR.
+- [x] WAR/JAR comparison and Actuator check.
 
 ## Transition
 
