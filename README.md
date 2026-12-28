@@ -11,6 +11,7 @@ projects are independent learning tracks; they are not a single multi-module bui
 | Web application evolution | A banking example progresses from HTTP forms and Servlets through JDBC, JSP, layered design, manual MVC/DI, Spring Core, Spring MVC, and Spring Boot. | [Track overview](web-evolution/README.md) |
 | Observability | Logging foundations, SLF4J, Logback, Spring Boot logging, production logging practices, and correlation IDs across services. | [Track overview](observablity/README.md) |
 | Transactions | A Spring Boot banking API demonstrates atomic transfers, rollback rules, propagation, and JDBC savepoints. | [Transaction demo](transaction-demo/README.md) |
+| SOAP service evolution | A five phase track from SOAP/XML contracts through Servlets, JAX-WS, Spring-WS, and Spring Boot SOAP. | [SOAP evolution](soap-evolution/README.md) |
 
 ## Web application evolution
 
