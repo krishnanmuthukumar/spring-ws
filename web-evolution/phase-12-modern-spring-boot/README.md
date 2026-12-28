@@ -33,6 +33,34 @@ flowchart TB
 - Tasks: design customer/account/transaction endpoints; create request/response DTOs; replace JSP calls with REST calls; map explicitly.
 - Acceptance: [ ] URLs/status codes are documented; [ ] entities are not exposed directly.
 
+Customer endpoints:
+
+| Method | URL | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET` | `/api/customers` | None | `200 OK`, list of customer response DTOs | `500 Internal Server Error` for data access failure |
+| `GET` | `/api/customers/{id}` | Positive customer ID | `200 OK`, customer response DTO; `404 Not Found` when absent | `400 Bad Request` for a non-positive ID; `500 Internal Server Error` for data access failure |
+| `POST` | `/api/customers` | JSON: `firstName`, `lastName`, `email` | `201 Created`, created customer response DTO | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
+
+`CustomerResponse` fields: `id`, `firstName`, `lastName`, `email`.
+
+Account endpoints:
+
+| Method | URL | Request | Success | Errors |
+|---|---|---|---|---|
+| `GET` | `/api/accounts` | None | `200 OK`, list of account response DTOs | `500 Internal Server Error` for data access failure |
+| `GET` | `/api/accounts/{id}` | Positive account ID | `200 OK`, account response DTO; `404 Not Found` when absent | `400 Bad Request` for a non-positive ID; `500 Internal Server Error` for data access failure |
+| `POST` | `/api/accounts` | JSON: `customerId`, `accountNumber`, `accountType`, `balance` | `201 Created`, created account response DTO | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
+
+`AccountResponse` fields: `accountId`, `customerId`, `accountNumber`, `account_type`, `balance`. `accountType` accepts `SAVINGS` or `CURRENT`.
+
+Current transfer operation:
+
+| Method | URL | Request | Success | Errors |
+|---|---|---|---|---|
+| `POST` | `/api/transfers` | JSON with `customerId`, `fromAccountId`, `toAccountId`, and positive integer `amount` in the account balance's current unit | `204 No Content` after both account balances commit | `400 Bad Request` for invalid input; `500 Internal Server Error` for data access failure |
+
+The current transfer implementation changes account balances but does not persist a transaction record. Define and implement transaction history with the persistence exercise.
+
 ### 2. Persistence and migrations
 
 - Objective: establish a production-oriented persistence boundary.
