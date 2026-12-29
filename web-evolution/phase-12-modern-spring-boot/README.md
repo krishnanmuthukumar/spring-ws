@@ -53,13 +53,15 @@ Account endpoints:
 
 `AccountResponse` fields: `accountId`, `customerId`, `accountNumber`, `accountType`, `balance`. `accountType` accepts `SAVINGS` or `CURRENT`.
 
-Current transfer operation:
+Transfer and transaction history:
 
 | Method | URL | Request | Success | Errors |
 |---|---|---|---|---|
 | `POST` | `/api/transfers` | JSON with `customerId`, `fromAccountId`, `toAccountId`, and positive integer `amount` in the account balance's current unit | `204 No Content` after both account balances commit | `400 Bad Request` for invalid input; `500 Internal Server Error` for data access failure |
 
-The current transfer implementation changes account balances but does not persist a transaction record. Define and implement transaction history with the persistence exercise.
+| `GET` | `/api/accounts/{accountId}/transactions` | Positive account ID | `200 OK`, ordered account transaction history (empty list if there are no transactions) | `400 Bad Request` for a non-positive ID; `404 Not Found` when the account is absent |
+
+Each successful transfer automatically records a `DEBIT` for the source account and a `CREDIT` for the destination account. Both history rows are committed in the same database transaction as the balance updates; a failed transfer leaves neither balance changes nor history records. History is read per account through the endpoint above.
 
 ### 2. Persistence and migrations
 
@@ -67,7 +69,7 @@ The current transfer implementation changes account balances but does not persis
 - Tasks: integrate Spring Data JPA; add migrations; configure PostgreSQL; preserve atomic transfers.
 - Acceptance: [x] clean database can be created from migrations; [x] transfer remains atomic.
 
-The application uses Spring Data JPA for customer and account persistence. Flyway applies versioned migrations from `src/main/resources/db/migration`; Hibernate validates the resulting schema and does not create or alter tables. Create an empty PostgreSQL database named `spring_ws` for the default development profile. Development defaults to `jdbc:postgresql://localhost:5432/spring_ws` and user `postgres`; set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` to override them. The production profile requires those three environment variables.
+The application uses Spring Data JPA for customer, account, and transaction history persistence. Flyway applies versioned migrations from `src/main/resources/db/migration`; Hibernate validates the resulting schema and does not create or alter tables. The development profile currently defaults to `jdbc:postgresql://localhost:5432/postgres` and user `postgres`; set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` to override them. The production profile requires those three environment variables. Compose uses a separate database named `spring_ws`.
 
 The first migration creates the customer, account, and account transaction tables without dropping existing data. Start the app with `mvn spring-boot:run`; Flyway runs before Hibernate schema validation. For an existing manually-created database, use a separate migration/baseline plan rather than running destructive SQL.
 
@@ -154,7 +156,21 @@ Use the returned `X-Correlation-ID` when asking an operator to locate a failure.
 
 - Objective: package reproducibly.
 - Tasks: create Dockerfile; create Compose for app/PostgreSQL; document configuration and secret management.
-- Acceptance: [ ] clean environment starts app and database; [ ] no secret is baked into the image.
+- Acceptance: [ ] clean environment starts app and database; [x] no secret is baked into the image.
+
+The multi-stage `Dockerfile` builds the executable JAR with Maven and runs it on a Java 17 JRE as an unprivileged user. `compose.yaml` starts PostgreSQL 16 and the app, waits for PostgreSQL’s health check, and stores database files in the named `postgres_data` volume. The app uses the `prod` Spring profile inside Compose and connects to the `db` service by its Compose hostname. Image tags are pinned to explicit PostgreSQL, Maven, and Java patch releases.
+
+From this directory, make a local environment file from the template, replace each placeholder with a local-only value, then build and start both services:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace all four placeholder values.
+docker compose up --build
+```
+
+The app listens on `http://localhost:8080`. Check `http://localhost:8080/actuator/health`, open Swagger UI at `http://localhost:8080/swagger-ui.html`, or inspect service state with `docker compose ps`. Follow logs with `docker compose logs -f app db`. Stop the services with `docker compose down`; this keeps the database volume. `docker compose down -v` also deletes the local database volume.
+
+`.env` is ignored by Git and excluded from the Docker build context. The image build copies only `pom.xml` and `src`, and receives no credentials. Compose injects the required values when containers start. This keeps credentials out of image layers, though environment variables can be inspected by users with Docker access; use a managed secret store or Docker secrets for shared/production deployments. Never commit the filled `.env` file.
 
 ## Build, debug, and common mistakes
 

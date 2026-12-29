@@ -1,5 +1,6 @@
 package org.krish.learn.servlet;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -59,6 +60,11 @@ public class AccountTransferRepository implements AccountTransferRepo {
         }
 
         destination.deposit(amount);
+        Instant transactionDate = Instant.now();
+        entityManager.persist(new AccountTransaction(source.getAccountId(), TransactionType.DEBIT,
+                amount, transactionDate));
+        entityManager.persist(new AccountTransaction(destination.getAccountId(), TransactionType.CREDIT,
+                amount, transactionDate));
         entityManager.flush();
         return true;
     }
