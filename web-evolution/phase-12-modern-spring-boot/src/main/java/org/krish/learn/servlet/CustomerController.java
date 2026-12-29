@@ -1,26 +1,21 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
+import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Spring MVC endpoints showing JSP views alongside JSON responses. */
-@Controller
+/** REST endpoints for customer resources. */
+@RestController
 @RequestMapping("/api/customers")
 public class CustomerController {
     private final CustomerService customerService;
@@ -29,29 +24,24 @@ public class CustomerController {
         this.customerService = customerService;
     }
 
-    /**
-     * JSON create route, used to demonstrate @ControllerAdvice validation errors.
-     */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public ResponseEntity<CustomerResponse> createCustomerJson(@Valid @RequestBody CustomerForm form)
-            throws SQLException {
+    public ResponseEntity<CustomerResponse> createCustomer(@Valid @RequestBody CustomerForm form) {
         Customer customer = new Customer(form.getFirstName(), form.getLastName(), form.getEmail());
-        Optional<Customer> insertedCustomer = customerService.insertCustomer(customer);
-        return ResponseEntity.status(201).body(toResponse(insertedCustomer.get()));
+        Customer created = customerService.insertCustomer(customer).orElseThrow();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.getCustomerId())
+                .toUri();
+        return ResponseEntity.created(location).body(toResponse(created));
     }
 
-    /** JSON collection: GET /customers/api */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public List<CustomerResponse> customersJson() throws SQLException {
-        return customerService.getAllCustomers().stream().map(c -> toResponse(c)).toList();
+    public List<CustomerResponse> getCustomers() {
+        return customerService.getAllCustomers().stream().map(this::toResponse).toList();
     }
 
-    /** JSON item: GET /customers/api/123 */
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public ResponseEntity<CustomerResponse> customerJson(@PathVariable("id") long id) throws SQLException {
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable long id) {
         if (id <= 0) {
             throw new IllegalArgumentException("Customer ID must be positive.");
         }

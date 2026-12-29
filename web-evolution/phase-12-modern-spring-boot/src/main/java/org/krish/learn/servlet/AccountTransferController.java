@@ -1,7 +1,5 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
-
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,8 +23,7 @@ public class AccountTransferController {
      * Invalid input returns 400; data access failures return 500.
      */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> transferFunds(@Valid @RequestBody AccountTransferForm request)
-            throws SQLException {
+    public ResponseEntity<Void> transferFunds(@Valid @RequestBody AccountTransferForm request) {
         boolean transferred = accountTransferService.transferFunds(
                 request.getCustomerId(),
                 request.getFromAccountId(),

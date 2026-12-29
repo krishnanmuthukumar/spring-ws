@@ -31,7 +31,7 @@ flowchart TB
 
 - Objective: define stable resources and HTTP semantics.
 - Tasks: design customer/account/transaction endpoints; create request/response DTOs; replace JSP calls with REST calls; map explicitly.
-- Acceptance: [ ] URLs/status codes are documented; [ ] entities are not exposed directly.
+- Acceptance: [x] URLs/status codes are documented; [x] entities are not exposed directly.
 
 Customer endpoints:
 
@@ -39,7 +39,7 @@ Customer endpoints:
 |---|---|---|---|---|
 | `GET` | `/api/customers` | None | `200 OK`, list of customer response DTOs | `500 Internal Server Error` for data access failure |
 | `GET` | `/api/customers/{id}` | Positive customer ID | `200 OK`, customer response DTO; `404 Not Found` when absent | `400 Bad Request` for a non-positive ID; `500 Internal Server Error` for data access failure |
-| `POST` | `/api/customers` | JSON: `firstName`, `lastName`, `email` | `201 Created`, created customer response DTO | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
+| `POST` | `/api/customers` | JSON: `firstName`, `lastName`, `email` | `201 Created`, created customer response DTO, and a `Location` header for `/api/customers/{id}` | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
 
 `CustomerResponse` fields: `id`, `firstName`, `lastName`, `email`.
 
@@ -49,9 +49,9 @@ Account endpoints:
 |---|---|---|---|---|
 | `GET` | `/api/accounts` | None | `200 OK`, list of account response DTOs | `500 Internal Server Error` for data access failure |
 | `GET` | `/api/accounts/{id}` | Positive account ID | `200 OK`, account response DTO; `404 Not Found` when absent | `400 Bad Request` for a non-positive ID; `500 Internal Server Error` for data access failure |
-| `POST` | `/api/accounts` | JSON: `customerId`, `accountNumber`, `accountType`, `balance` | `201 Created`, created account response DTO | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
+| `POST` | `/api/accounts` | JSON: `customerId`, `accountNumber`, `accountType`, `balance` | `201 Created`, created account response DTO, and a `Location` header for `/api/accounts/{id}` | `400 Bad Request` for invalid fields; `500 Internal Server Error` for data access failure |
 
-`AccountResponse` fields: `accountId`, `customerId`, `accountNumber`, `account_type`, `balance`. `accountType` accepts `SAVINGS` or `CURRENT`.
+`AccountResponse` fields: `accountId`, `customerId`, `accountNumber`, `accountType`, `balance`. `accountType` accepts `SAVINGS` or `CURRENT`.
 
 Current transfer operation:
 
@@ -65,7 +65,13 @@ The current transfer implementation changes account balances but does not persis
 
 - Objective: establish a production-oriented persistence boundary.
 - Tasks: integrate Spring Data JPA; add migrations; configure PostgreSQL; preserve atomic transfers.
-- Acceptance: [ ] clean database can be created from migrations; [ ] transfer remains atomic.
+- Acceptance: [x] clean database can be created from migrations; [x] transfer remains atomic.
+
+The application uses Spring Data JPA for customer and account persistence. Flyway applies versioned migrations from `src/main/resources/db/migration`; Hibernate validates the resulting schema and does not create or alter tables. Create an empty PostgreSQL database named `spring_ws` for the default development profile. Development defaults to `jdbc:postgresql://localhost:5432/spring_ws` and user `postgres`; set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` to override them. The production profile requires those three environment variables.
+
+The first migration creates the customer, account, and account transaction tables without dropping existing data. Start the app with `mvn spring-boot:run`; Flyway runs before Hibernate schema validation. For an existing manually-created database, use a separate migration/baseline plan rather than running destructive SQL.
+
+Transfers lock source and destination account rows in ascending account ID order with `PESSIMISTIC_WRITE`. Both balance changes run in one database transaction; an error rolls back the whole transfer. Account balances and transfer amounts are integer units in this version.
 
 ### 3. Validation and errors
 

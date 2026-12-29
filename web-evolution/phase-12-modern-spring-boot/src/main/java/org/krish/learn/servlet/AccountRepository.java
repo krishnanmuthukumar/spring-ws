@@ -1,16 +1,7 @@
 package org.krish.learn.servlet;
-import java.util.List;
-import java.sql.SQLException;
 
-/**
- * AccountRepository
- */
-public interface AccountRepository {
+import org.springframework.data.jpa.repository.JpaRepository;
 
-    Account insertAccount(Account account) throws IllegalStateException, SQLException;
-
-    Account getAccountById(long accountId) throws IllegalStateException, SQLException;
-
-    List<Account> getAccounts() throws IllegalStateException, SQLException;
-    
+/** Spring Data persistence operations for accounts. */
+public interface AccountRepository extends JpaRepository<Account, Long> {
 }

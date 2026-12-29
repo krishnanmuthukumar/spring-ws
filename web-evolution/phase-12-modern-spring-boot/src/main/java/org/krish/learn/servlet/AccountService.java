@@ -1,6 +1,5 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,22 +12,21 @@ import org.springframework.stereotype.Service;
 public class AccountService {
 
     
-    AccountRepository accountRepository;
+    private final AccountRepository accountRepository;
 
     public AccountService(AccountRepository accountRepository) {
         this.accountRepository = accountRepository;
     }
 
-    public Account getAccountById(long accountId) throws SQLException, IllegalStateException {
-        return accountRepository.getAccountById(accountId);
+    public Account getAccountById(long accountId) {
+        return accountRepository.findById(accountId).orElse(null);
     }
 
-    public List<Account> getAccounts() throws SQLException, IllegalStateException {
-        return accountRepository.getAccounts();
+    public List<Account> getAccounts() {
+        return accountRepository.findAll();
     }
 
-    public Optional<Account> insertAccount(Account account) throws SQLException, IllegalStateException {
-        accountRepository.insertAccount(account);
-        return Optional.of(account);
+    public Optional<Account> insertAccount(Account account) {
+        return Optional.of(accountRepository.save(account));
     }
 }

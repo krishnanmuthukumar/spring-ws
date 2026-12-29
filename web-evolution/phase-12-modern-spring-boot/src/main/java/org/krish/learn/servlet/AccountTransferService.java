@@ -1,7 +1,5 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
-
 /** Coordinates transfer requests and validates transfer-level rules. */
 @org.springframework.stereotype.Service
 public class AccountTransferService {
@@ -12,8 +10,8 @@ public class AccountTransferService {
         this.accountTransferRepository = accountTransferRepository;
     }
 
-    public boolean transferFunds(long customerId, long fromAccountId, long toAccountId, long amount, boolean failAfterDebit)
-            throws SQLException, IllegalStateException {
+    public boolean transferFunds(long customerId, long fromAccountId, long toAccountId, long amount,
+            boolean failAfterDebit) {
         if (customerId <= 0 || fromAccountId <= 0 || toAccountId <= 0 || amount <= 0) {
             throw new IllegalArgumentException("Customer Id, Account IDs and amount must be greater than zero.");
         }
@@ -25,7 +23,7 @@ public class AccountTransferService {
         return accountTransferRepository.transferFunds(customerId, fromAccountId, toAccountId, amount, failAfterDebit);
     }
 
-    public Long getAccountBalance(long accountId) throws SQLException, IllegalStateException {
+    public Long getAccountBalance(long accountId) {
         return accountTransferRepository.getAccountBalance(accountId);
     }
 }

@@ -6,6 +6,6 @@ package org.krish.learn.servlet;
 public record AccountResponse(long accountId,
         long customerId,
         String accountNumber,
-        AccountType account_type,
+        AccountType accountType,
         long balance) {
 }

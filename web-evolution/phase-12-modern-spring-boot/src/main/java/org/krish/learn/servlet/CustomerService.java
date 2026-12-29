@@ -1,6 +1,5 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,30 +11,37 @@ import org.springframework.stereotype.Service;
 @Service
 public class CustomerService {
 
-    CustomerRepository customerRepository;
+    private final CustomerRepository customerRepository;
 
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
 
-    public Customer getCustomerById(long customerId) throws IllegalStateException, SQLException {
-        return customerRepository.getCustomerById(customerId);
+    public Customer getCustomerById(long customerId) {
+        return customerRepository.findById(customerId).orElse(null);
     }
 
-    public List<Customer> getAllCustomers() throws IllegalStateException, SQLException {
-        return customerRepository.getAllCustomers();
+    public List<Customer> getAllCustomers() {
+        return customerRepository.findAll();
     }
 
-    public Optional<Customer> insertCustomer(Customer customer) throws IllegalStateException, SQLException {
-        customerRepository.insertCustomer(customer);
-        return Optional.of(customer);
+    public Optional<Customer> insertCustomer(Customer customer) {
+        return Optional.of(customerRepository.save(customer));
     }
 
-    public boolean updateCustomer(Customer customer) throws IllegalStateException, SQLException {
-        return customerRepository.updateCustomer(customer);
+    public boolean updateCustomer(Customer customer) {
+        if (!customerRepository.existsById(customer.getCustomerId())) {
+            return false;
+        }
+        customerRepository.save(customer);
+        return true;
     }
 
-    public boolean deleteCustomer(long customerId) throws IllegalStateException, SQLException {
-        return customerRepository.deleteCustomer(customerId);
+    public boolean deleteCustomer(long customerId) {
+        if (!customerRepository.existsById(customerId)) {
+            return false;
+        }
+        customerRepository.deleteById(customerId);
+        return true;
     }
 }

@@ -1,25 +1,21 @@
 package org.krish.learn.servlet;
 
-import java.sql.SQLException;
+import java.net.URI;
 import java.util.List;
 
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-/** Spring MVC endpoints showing JSP views alongside JSON responses. */
-@Controller
+/** REST endpoints for account resources. */
+@RestController
 @RequestMapping("/api/accounts")
 public class AccountController {
     private final AccountService accountService;
@@ -28,32 +24,25 @@ public class AccountController {
         this.accountService = accountService;
     }
 
-
-    /**
-     * JSON create route, used to demonstrate @ControllerAdvice validation
-     * errors.
-     */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public ResponseEntity<AccountResponse> createAccountJson(@Valid @RequestBody AccountForm form)
-            throws SQLException {
+    public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody AccountForm form) {
         Account account = new Account(form.getCustomerId(), form.getAccountNumber(),
                 form.getAccountType(), form.getBalance());
-        AccountResponse insertedAccount = toResponse(accountService.insertAccount(account).get());
-        return ResponseEntity.status(201).body(insertedAccount);
+        Account created = accountService.insertAccount(account).orElseThrow();
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.getAccountId())
+                .toUri();
+        return ResponseEntity.created(location).body(toResponse(created));
     }
 
-    /** JSON collection: GET /accounts/api */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public List<AccountResponse> accountsJson() throws SQLException {
-        return accountService.getAccounts().stream().map(a -> toResponse(a)).toList();
+    public List<AccountResponse> getAccounts() {
+        return accountService.getAccounts().stream().map(this::toResponse).toList();
     }
 
-    /** JSON item: GET /accounts/api/123 */
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public ResponseEntity<AccountResponse> accountJson(@PathVariable("id") long id) throws SQLException {
+    public ResponseEntity<AccountResponse> getAccount(@PathVariable long id) {
         if (id <= 0) {
             throw new IllegalArgumentException("Account ID must be positive.");
         }
@@ -71,5 +60,4 @@ public class AccountController {
                 account.getAccountType(),
                 account.getBalance());
     }
-
 }
