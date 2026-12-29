@@ -77,13 +77,60 @@ Transfers lock source and destination account rows in ascending account ID order
 
 - Objective: make API failures predictable.
 - Tasks: add Bean Validation; implement stable error fields/messages and a correlation ID; hide internal details.
-- Acceptance: [ ] invalid requests return documented errors.
+- Acceptance: [x] invalid requests return documented errors.
+
+All JSON request DTOs are validated with Jakarta Bean Validation before controller logic runs. Invalid fields return `400 Bad Request`; malformed JSON, invalid enum values, missing parameters, and invalid path IDs also return `400`.
+
+Every handled API error uses this response shape:
+
+```json
+{
+  "timestamp": "2026-12-29T10:15:30Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "One or more fields are invalid.",
+  "path": "/api/customers",
+  "fieldErrors": {
+    "email": "Enter a valid email address."
+  },
+  "correlationId": "8c501c3c-603f-44c6-a2d7-b9da6180a1ee"
+}
+```
+
+`fieldErrors` is always an object and is empty for request-level errors. The error name, message, path, and field names are stable; `timestamp` and `correlationId` vary per request. The server also returns the same ID in the `X-Correlation-ID` response header. Clients may provide an `X-Correlation-ID` made of 1–128 letters, digits, dots, underscores, or hyphens; other values are replaced with a generated UUID. Unexpected failures return a generic `500` message and do not expose exception text or stack traces. The full exception is logged with its correlation ID for server-side investigation.
 
 ### 4. Security
 
 - Objective: protect resources.
 - Tasks: configure Spring Security; use fictional authentication; apply role rules; study safe JWT handling.
-- Acceptance: [ ] protected endpoints reject anonymous users; [ ] authorization rules are tested; [ ] secrets remain external.
+- Acceptance: [x] protected endpoints reject anonymous users; [x] authorization rules are tested; [x] secrets remain external.
+
+The API uses HTTP Basic for this local learning exercise. The fictional in-memory users are `demo-customer` (role `CUSTOMER`) and `demo-admin` (role `ADMIN`). Their passwords are read from `DEMO_CUSTOMER_PASSWORD` and `DEMO_ADMIN_PASSWORD`; there are no checked-in password values. Set both variables in the shell before starting the app. Passwords are encoded with BCrypt in memory.
+
+| Request | Access |
+|---|---|
+| `GET /api/**` | `CUSTOMER` or `ADMIN` |
+| `POST /api/**` | `ADMIN` |
+| `GET /actuator/health` | Public; health details remain hidden |
+| Everything else | Denied |
+
+Unauthenticated API calls return `401`; authenticated users without the required role get `403`. Both responses use the documented `ApiError` structure and carry the correlation ID. Example PowerShell setup (use local-only fictional values):
+
+```powershell
+$env:DEMO_CUSTOMER_PASSWORD = 'local-customer-demo-password'
+$env:DEMO_ADMIN_PASSWORD = 'local-admin-demo-password'
+mvn spring-boot:run
+```
+
+Try the access rules with curl:
+
+```sh
+curl -i http://localhost:8080/api/customers
+curl -i -u demo-customer:local-customer-demo-password http://localhost:8080/api/customers
+curl -i -u demo-customer:local-customer-demo-password -H 'Content-Type: application/json' -d '{"firstName":"Fictional","lastName":"Customer","email":"customer@example.test"}' http://localhost:8080/api/customers
+```
+
+These examples use HTTP Basic because the service is a single local exercise. For a distributed production API, study OAuth 2.0 resource-server support and JWT validation instead of inventing a token format. Validate signature, allowed algorithm, issuer, audience, and expiry; keep signing keys or identity-provider secrets outside source control; never log bearer tokens. Do not treat merely decoding a JWT as authentication.
 
 ### 5. Tests and operations
 
