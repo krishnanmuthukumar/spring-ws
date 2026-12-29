@@ -66,4 +66,18 @@ class SecurityConfigTest {
                         .content("{\"firstName\":\"Fictional\",\"lastName\":\"Customer\",\"email\":\"customer@example.test\"}"))
                 .andExpect(status().isCreated());
     }
+
+    @Test
+    void invalidCustomerRequestReturnsDocumentedValidationError() throws Exception {
+        mvc.perform(post("/api/customers")
+                        .with(user("writer").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\" " +
+                                "\",\"lastName\":\"Customer\",\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("One or more fields are invalid."))
+                .andExpect(jsonPath("$.fieldErrors.firstName").exists())
+                .andExpect(jsonPath("$.fieldErrors.email").exists())
+                .andExpect(jsonPath("$.correlationId").exists());
+    }
 }

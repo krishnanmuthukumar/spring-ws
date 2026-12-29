@@ -1,121 +1,44 @@
-// package org.krish.learn.servlet;
+package org.krish.learn.servlet;
 
-// import static org.junit.jupiter.api.Assertions.assertEquals;
-// import static org.junit.jupiter.api.Assertions.assertThrows;
-// import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-// import java.sql.SQLException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-// import org.junit.jupiter.api.Test;
+@ExtendWith(MockitoExtension.class)
+class AccountTransferServiceTest {
+    @Mock
+    private AccountTransferRepo repository;
 
-// class AccountTransferServiceTest {
+    @InjectMocks
+    private AccountTransferService service;
 
-//     @Test
-//     void transfersFundsAndPassesCustomerIdToRepository() throws Exception {
-//         long[] transfer = new long[4];
-//         AccountTransferRepo repository = new AccountTransferRepo() {
-//             @Override
-//             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
-//                     String failAfterDebit) {
-//                 transfer[0] = customerId;
-//                 transfer[1] = fromId;
-//                 transfer[2] = toId;
-//                 transfer[3] = amount;
-//                 return true;
-//             }
+    @Test
+    void delegatesValidTransferAndReturnsRepositoryResult() {
+        when(repository.transferFunds(7L, 1L, 2L, 100L, false)).thenReturn(true);
 
-//             @Override
-//             public Long getAccountBalance(long accountId) {
-//                 return 1L;
-//             }
-//         };
+        assertTrue(service.transferFunds(7L, 1L, 2L, 100L, false));
+        verify(repository).transferFunds(7L, 1L, 2L, 100L, false);
+    }
 
-//         boolean result = new AccountTransferService(repository).transferFunds(7L, 1L, 2L, 100L, "false");
+    @Test
+    void propagatesRepositoryRejection() {
+        when(repository.transferFunds(7L, 1L, 2L, 100L, false)).thenReturn(false);
 
-//         assertTrue(result);
-//         assertEquals(7L, transfer[0]);
-//         assertEquals(1L, transfer[1]);
-//         assertEquals(2L, transfer[2]);
-//         assertEquals(100L, transfer[3]);
-//     }
+        assertFalse(service.transferFunds(7L, 1L, 2L, 100L, false));
+    }
 
-//     @Test
-//     void rejectsTransferWhenRepositoryReportsCustomerDoesNotOwnSource() {
-//         AccountTransferRepo repository = new AccountTransferRepo() {
-//             @Override
-//             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
-//                     String failAfterDebit) {
-//                 throw new IllegalArgumentException("Source account does not belong to the customer.");
-//             }
-
-//             @Override
-//             public Long getAccountBalance(long accountId) {
-//                 return 1L;
-//             }
-//         };
-
-//         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-//                 () -> new AccountTransferService(repository).transferFunds(8L, 1L, 2L, 100L, "false"));
-
-//         assertEquals("Source account does not belong to the customer.", exception.getMessage());
-//     }
-
-//     @Test
-//     void propagatesInsufficientFundsFailureFromRepository() {
-//         AccountTransferRepo repository = new AccountTransferRepo() {
-//             @Override
-//             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
-//                     String failAfterDebit) throws SQLException {
-//                 throw new SQLException("Account balance is not sufficient to initiate transfer.");
-//             }
-
-//             @Override
-//             public Long getAccountBalance(long accountId) {
-//                 return 1L;
-//             }
-//         };
-
-//         SQLException exception = assertThrows(SQLException.class,
-//                 () -> new AccountTransferService(repository).transferFunds(7L, 1L, 2L, 100L, "false"));
-
-//         assertEquals("Account balance is not sufficient to initiate transfer.", exception.getMessage());
-//     }
-
-//     @Test
-//     void rejectsNonPositiveCustomerAndAccountIdsAndAmount() {
-//         AccountTransferService service = new AccountTransferService(new AccountTransferRepository());
-
-//         assertThrows(IllegalArgumentException.class, () -> service.transferFunds(0L, 1L, 2L, 100L, "false"));
-//         assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 0L, 2L, 100L, "false"));
-//         assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 1L, -2L, 100L, "false"));
-//         assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 1L, 2L, 0L, "false"));
-//     }
-
-//     @Test
-//     void rejectsTransferToSameAccount() {
-//         AccountTransferService service = new AccountTransferService(new AccountTransferRepository());
-
-//         assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 1L, 1L, 100L, "false"));
-//     }
-
-//     @Test
-//     void returnsAccountBalanceFromRepository() throws Exception {
-//         AccountTransferRepo repository = new AccountTransferRepo() {
-
-//             @Override
-//             public boolean transferFunds(long customerId, long fromId, long toId, long amount,
-//                     String failAfterDebit) throws SQLException {
-//                 return true;
-//             }
-
-//             @Override
-//             public Long getAccountBalance(long accountId) {
-//                 return 1000L;
-//             }
-//         };
-
-//         Long balance = new AccountTransferService(repository).getAccountBalance(1L);
-
-//         assertEquals(1000L, balance);
-//     }
-// }
+    @Test
+    void rejectsInvalidIdsAmountAndSameAccountBeforeRepositoryCall() {
+        assertThrows(IllegalArgumentException.class, () -> service.transferFunds(0L, 1L, 2L, 10L, false));
+        assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 1L, 1L, 10L, false));
+        assertThrows(IllegalArgumentException.class, () -> service.transferFunds(7L, 1L, 2L, 0L, false));
+    }
+}

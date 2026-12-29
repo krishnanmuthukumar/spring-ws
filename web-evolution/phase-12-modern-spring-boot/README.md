@@ -136,7 +136,19 @@ These examples use HTTP Basic because the service is a single local exercise. Fo
 
 - Objective: verify and operate the API.
 - Tasks: write service unit tests, controller/repository slice tests, PostgreSQL integration tests, optional Testcontainers tests; generate OpenAPI; add structured logs/correlation IDs.
-- Acceptance: [ ] success/failure are covered; [ ] API is documented; [ ] logs support tracing.
+- Acceptance: [x] success/failure are covered; [x] API is documented; [x] logs support tracing.
+
+The test suite includes service unit tests, a MockMvc controller/security slice, and a PostgreSQL repository/transfer slice. The PostgreSQL tests use Testcontainers with `postgres:16-alpine`; they run when Docker is available and are skipped when no Docker runtime is detected. They exercise Flyway migrations, persistence, committed transfers, and rollback after an injected post-debit failure. Run all tests from this directory with:
+
+```sh
+mvn test
+```
+
+Springdoc generates OpenAPI from the controllers at runtime. With the application running, inspect the JSON at `http://localhost:8080/v3/api-docs` or use Swagger UI at `http://localhost:8080/swagger-ui.html`. Both documentation routes are public; the interactive API operations still require the documented Basic credentials and role.
+
+Console logs use Logstash-compatible JSON. API completion events include method, path, status, and `correlationId`; the correlation filter places the ID in SLF4J MDC and clears it after the request. Error logs keep server-side stack details and the correlation ID; request bodies, passwords, and authorization headers are not logged. `/actuator/health` is public and hides component details; Actuator exposes only `health` and `info`.
+
+Use the returned `X-Correlation-ID` when asking an operator to locate a failure. If a client supplies a valid ID, it is preserved; otherwise a UUID is generated. Keep database and demo-user passwords in environment variables as described above.
 
 ### 6. Containerization
 
