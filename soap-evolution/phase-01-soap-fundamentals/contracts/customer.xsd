@@ -9,13 +9,15 @@
   <xs:complexType name="Customer">
     <xs:sequence>
       <xs:element name="customerId" type="tns:CustomerId"/>
-      <xs:element name="name" type="xs:string"/>
+      <xs:element name="firstname" type="xs:string"/>
+      <xs:element name="lastname" type="xs:string"/>
       <xs:element name="email" type="xs:string"/>
     </xs:sequence>
   </xs:complexType>
   <xs:element name="CreateCustomerRequest">
     <xs:complexType><xs:sequence>
-      <xs:element name="name" type="xs:string"/>
+      <xs:element name="firstname" type="xs:string"/>
+      <xs:element name="lastname" type="xs:string"/>
       <xs:element name="email" type="xs:string"/>
     </xs:sequence></xs:complexType>
   </xs:element>

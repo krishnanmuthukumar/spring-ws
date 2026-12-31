@@ -7,7 +7,7 @@ XML Schema (XSD) constrains XML element names, namespaces, order, cardinality, a
 The `Customer` type and operation request/response elements are declared in [customer.xsd](../contracts/customer.xsd). Try these checks:
 
 - `customerId` must be a positive integer.
-- `name` and `email` are required.
+- `firstname`, `lastname` and `email` are required.
 - `UpdateCustomerRequest` requires both an ID and a customer value.
 - Element order follows the schema sequence.
 
