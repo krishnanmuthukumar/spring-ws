@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="https://example.com/customer/v1"
+           targetNamespace="https://example.com/customer/v1"
+           elementFormDefault="qualified">
+  <xs:simpleType name="CustomerId">
+    <xs:restriction base="xs:int"><xs:minInclusive value="1"/></xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Customer">
+    <xs:sequence>
+      <xs:element name="customerId" type="tns:CustomerId"/>
+      <xs:element name="firstname" type="xs:string"/>
+      <xs:element name="lastname" type="xs:string"/>
+      <xs:element name="email" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="CreateCustomerRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="firstname" type="xs:string"/>
+      <xs:element name="lastname" type="xs:string"/>
+      <xs:element name="email" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="CreateCustomerResponse">
+    <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="GetCustomerRequest">
+    <xs:complexType><xs:sequence><xs:element name="customerId" type="tns:CustomerId"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="GetCustomerResponse">
+    <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="UpdateCustomerRequest">
+    <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="UpdateCustomerResponse">
+    <xs:complexType><xs:sequence><xs:element name="customer" type="tns:Customer"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="DeleteCustomerRequest">
+    <xs:complexType><xs:sequence><xs:element name="customerId" type="tns:CustomerId"/></xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="DeleteCustomerResponse">
+    <xs:complexType><xs:sequence><xs:element name="deleted" type="xs:boolean"/></xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>
